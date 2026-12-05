@@ -470,7 +470,7 @@ namespace EurekaHelper.Windows
                 ImGui.AlignTextToFramePadding();
                 ImGui.Text(Loc.Text("Code:"));
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(110f);
+                ImGui.SetNextItemWidth(UiScale.Px(110f));
                 var trackerCode = TrackerCode;
                 ImGui.InputTextWithHint("##TrackerCode", Loc.Text("Enter 6 digit code"), ref trackerCode, 6);
                 TrackerCode = trackerCode;
@@ -479,7 +479,7 @@ namespace EurekaHelper.Windows
                 ImGui.AlignTextToFramePadding();
                 ImGui.Text(Loc.Text("Password:"));
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(200f);
+                ImGui.SetNextItemWidth(UiScale.Px(200f));
                 var trackerPassword = TrackerPassword;
                 ImGui.InputTextWithHint("##TrackerPassword", Loc.Text("Enter tracker password"), ref trackerPassword, 100);
                 TrackerPassword = trackerPassword;
@@ -1469,7 +1469,7 @@ namespace EurekaHelper.Windows
             Utils.SetTooltip(Loc.Text("Assist to crowdsource for Elemental locations"));
             ImGui.NextColumn();
 
-            ImGui.SetNextItemWidth(140f);
+            ImGui.SetNextItemWidth(UiScale.Px(140f));
             var enumNames = Loc.EnumNames<PayloadOptions>();
             var enumValues = Enum.GetValues<PayloadOptions>();
             var enumCurrent = Array.IndexOf(enumValues, EurekaHelper.Config.ElementalPayloadOptions);
@@ -1776,7 +1776,7 @@ namespace EurekaHelper.Windows
             if (ImGui.BeginTable("TreasureHistoryTable", 4,
                     ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.BordersV |
                     ImGuiTableFlags.NoBordersInBody | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-                    new Vector2(0, 150)))
+                    new Vector2(0, UiScale.Px(150))))
             {
                 ImGui.TableSetupColumn(Loc.Text("Time"));
                 ImGui.TableSetupColumn(Loc.Text("Location"));
@@ -1988,7 +1988,7 @@ namespace EurekaHelper.Windows
                 else if (ImGui.BeginTable("HazardCatalogueTable", 4,
                              ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.BordersV |
                              ImGuiTableFlags.NoBordersInBody | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-                             new Vector2(0, 220)))
+                             new Vector2(0, UiScale.Px(220))))
                 {
                     ImGui.TableSetupColumn(Loc.Text("Data ID"), ImGuiTableColumnFlags.WidthFixed);
                     ImGui.TableSetupColumn(Loc.Text("Name"));
@@ -2025,7 +2025,7 @@ namespace EurekaHelper.Windows
                         ImGui.TableNextColumn();
                         var kind = manager.GetClassification(dataId);
                         var kindIndex = (int)kind;
-                        ImGui.SetNextItemWidth(120f);
+                        ImGui.SetNextItemWidth(UiScale.Px(120f));
                         if (ImGui.Combo($"##HazardKind{dataId}", ref kindIndex, kindNames, kindNames.Length))
                             manager.SetClassification(dataId, (HazardKind)kindIndex);
                     }
@@ -2051,7 +2051,7 @@ namespace EurekaHelper.Windows
                 if (ImGui.BeginTable("HazardSightingsTable", 5,
                         ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.BordersV |
                         ImGuiTableFlags.NoBordersInBody | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-                        new Vector2(0, 200)))
+                        new Vector2(0, UiScale.Px(200))))
                 {
                     ImGui.TableSetupColumn(Loc.Text("Area"), ImGuiTableColumnFlags.WidthFixed);
                     ImGui.TableSetupColumn(Loc.Text("Type"), ImGuiTableColumnFlags.WidthFixed);
@@ -2149,7 +2149,7 @@ namespace EurekaHelper.Windows
             Utils.SetTooltip(Loc.Text("When connected to a tracker with its password, NM pop times picked up from the community tracker (CooKieBox) are also sent to ffxiv-eureka.com (a third-party website).\nEveryone viewing that tracker can see them.\n\nOff: community pop times only update your local times.\nUntil you change this yourself, it follows \"Auto pop fate\"."));
             ImGui.NextColumn();
 
-            ImGui.SetNextItemWidth(140f);
+            ImGui.SetNextItemWidth(UiScale.Px(140f));
             if (useChatSoundEffect)
             {
                 var soundEffect = EurekaHelper.Config.NMChatSoundEffect;
@@ -2175,7 +2175,7 @@ namespace EurekaHelper.Windows
 
             ImGui.NextColumn();
 
-            ImGui.SetNextItemWidth(140f);
+            ImGui.SetNextItemWidth(UiScale.Px(140f));
             if (useChatSoundEffect)
             {
                 var soundEffect = EurekaHelper.Config.BunnyChatSoundEffect;
@@ -2201,7 +2201,7 @@ namespace EurekaHelper.Windows
 
             ImGui.NextColumn();
 
-            ImGui.SetNextItemWidth(140f);
+            ImGui.SetNextItemWidth(UiScale.Px(140f));
             var payloadOption = EurekaHelper.Config.PayloadOptions;
             if (Utils.EnumSelector(Loc.Text("Payload Options"), Loc.Text("Sets what the clickable payload does.\n" +
                                                       "For example: Setting it to \'ShoutToChat\' will shout the pop when you click the button in chat."),
@@ -2213,7 +2213,7 @@ namespace EurekaHelper.Windows
 
             ImGui.NextColumn();
 
-            ImGui.SetNextItemWidth(140f);
+            ImGui.SetNextItemWidth(UiScale.Px(140f));
             var xivChatType = EurekaHelper.Config.ChatChannel;
             if (Utils.EnumSelector(Loc.Text("Chat Channels"),
                     Loc.Text("Set the channel which the plugin messages will display. Default: Echo"),
@@ -2454,7 +2454,7 @@ namespace EurekaHelper.Windows
                 ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f),
                     Loc.Format("Diagnostic (last scan): {0} objects -> {1} BattleNpc -> {2} Enemy-kind (not pet/summon) -> {3} alive.", totalObjects, battleNpcs, enemyKind, aliveEnemies));
 
-                if (ImGui.BeginTable("SeenMonstersTable", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.ScrollY, new Vector2(0, 200)))
+                if (ImGui.BeginTable("SeenMonstersTable", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.ScrollY, new Vector2(0, UiScale.Px(200))))
                 {
                     ImGui.TableSetupColumn(Loc.Text("Name"));
                     ImGui.TableSetupColumn(Loc.Text("Registered As"), ImGuiTableColumnFlags.WidthFixed);
@@ -2520,7 +2520,7 @@ namespace EurekaHelper.Windows
 
             ImGui.Separator();
 
-            ImGui.SetNextItemWidth(150f);
+            ImGui.SetNextItemWidth(UiScale.Px(150f));
             var aggroTypeNames = Loc.EnumNames<AggroType>();
             var aggroTypeIndex = (int)DebugAggroType;
             if (ImGui.Combo("##DebugAggroType", ref aggroTypeIndex, aggroTypeNames, aggroTypeNames.Length))
@@ -2535,29 +2535,29 @@ namespace EurekaHelper.Windows
             Utils.SetTooltip(Loc.Text("Aggro type (just a label + starting shape/color - freely editable below)"));
 
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(100f);
+            ImGui.SetNextItemWidth(UiScale.Px(100f));
             var shapeNames = Loc.EnumNames<AggroShape>();
             var shapeIndex = (int)DebugAggroShape;
             if (ImGui.Combo("##DebugShape", ref shapeIndex, shapeNames, shapeNames.Length))
                 DebugAggroShape = (AggroShape)shapeIndex;
 
-            ImGui.SetNextItemWidth(150f);
+            ImGui.SetNextItemWidth(UiScale.Px(150f));
             ImGui.DragFloat(Loc.Text("Radius"), ref DebugRadius, 0.5f, 0f, 60f);
 
             if (DebugAggroShape == AggroShape.Cone)
             {
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(UiScale.Px(150f));
                 ImGui.DragInt(Loc.Text("Cone Half-Angle"), ref DebugConeHalfAngle, 1f, 1, 180);
                 ImGui.TextColored(new Vector4(0.9f, 0.6f, 0.2f, 1f),
                     Loc.Text("Note: Splatoon always draws cones filled (a quirk on its end, not something we can toggle off), so keep the color's alpha low or it'll be an eyesore."));
             }
 
-            ImGui.SetNextItemWidth(150f);
+            ImGui.SetNextItemWidth(UiScale.Px(150f));
             ImGui.DragFloat(Loc.Text("Outline Thickness"), ref DebugThickness, 0.1f, 0.5f, 10f);
 
             ImGui.ColorEdit4(Loc.Text("Color"), ref DebugColor);
 
-            ImGui.SetNextItemWidth(200f);
+            ImGui.SetNextItemWidth(UiScale.Px(200f));
             ImGui.InputTextWithHint("##DebugBossNameOverride", Loc.Text("Override name (optional)"), ref DebugBossNameOverride, 64);
             Utils.SetTooltip(Loc.Text("Leave empty to key the entry by the locked target's exact name."));
 

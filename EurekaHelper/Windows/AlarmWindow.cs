@@ -25,7 +25,7 @@ namespace EurekaHelper.Windows
 
         public void Dispose() { }
 
-        private readonly float LabelSize = 100f;
+        private static float LabelSize => UiScale.Px(100f);
 
         // Default values
         private bool IsInMenu = false;
@@ -70,13 +70,13 @@ namespace EurekaHelper.Windows
                 ImGui.SetNextItemWidth(LabelSize);
                 ImGui.LabelText("##NameLabel", Loc.Text("Name:")); 
                 ImGui.SameLine(); 
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(UiScale.Px(150f));
                 ImGui.InputTextWithHint("##Name", Loc.Text("Name of alarm"), ref AlarmName, 15);
 
                 ImGui.SetNextItemWidth(LabelSize);
                 ImGui.LabelText("##TypeLabel", Loc.Text("Type:")); 
                 ImGui.SameLine(); 
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(UiScale.Px(150f));
                 var currentAlarmType = Array.IndexOf(Enum.GetValues<AlarmType>(), AlarmType);
                 if (ImGui.Combo("##AlarmTypeCombo", ref currentAlarmType, Loc.EnumNames<AlarmType>(), Enum.GetNames<AlarmType>().Length))
                     AlarmType = Enum.GetValues<AlarmType>()[currentAlarmType];
@@ -86,7 +86,7 @@ namespace EurekaHelper.Windows
                     ImGui.SetNextItemWidth(LabelSize);
                     ImGui.LabelText("##ZoneLabel", Loc.Text("Zone:")); 
                     ImGui.SameLine(); 
-                    ImGui.SetNextItemWidth(150f);
+                    ImGui.SetNextItemWidth(UiScale.Px(150f));
                     var allZones = Constants.EurekaZones.Select(Utils.GetZoneName).ToArray();
                     var currentZone = Array.IndexOf(allZones, Utils.GetZoneName(AlarmZone));
                     if (ImGui.Combo("##AlarmZoneCombo", ref currentZone, allZones, 4))
@@ -95,7 +95,7 @@ namespace EurekaHelper.Windows
                     ImGui.SetNextItemWidth(LabelSize);
                     ImGui.LabelText("##WeatherLabel", Loc.Text("Weather:")); 
                     ImGui.SameLine(); 
-                    ImGui.SetNextItemWidth(150f);
+                    ImGui.SetNextItemWidth(UiScale.Px(150f));
 
                     // each zone has a different set of weathers:
                     var selectedZoneWeathers = AlarmZone switch
@@ -122,7 +122,7 @@ namespace EurekaHelper.Windows
                     ImGui.SetNextItemWidth(LabelSize);
                     ImGui.LabelText("##TimeLabel", Loc.Text("Time:")); 
                     ImGui.SameLine(); 
-                    ImGui.SetNextItemWidth(150f);
+                    ImGui.SetNextItemWidth(UiScale.Px(150f));
                     var currentTimeType = Array.IndexOf(Enum.GetValues<TimeType>(), TimeType);
                     if (ImGui.Combo("##TimeTypeCombo", ref currentTimeType, Loc.EnumNames<TimeType>(), Enum.GetNames<TimeType>().Length))
                         TimeType = Enum.GetValues<TimeType>()[currentTimeType];
@@ -131,7 +131,7 @@ namespace EurekaHelper.Windows
                 ImGui.SetNextItemWidth(LabelSize);
                 ImGui.LabelText("##SoundLabel", Loc.Text("Sound Effect:")); 
                 ImGui.SameLine(); 
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(UiScale.Px(150f));
                 var useChatSoundEffect = EurekaHelper.Config.GlobalUseChatSoundEffect;
                 if (useChatSoundEffect)
                 {
@@ -151,7 +151,7 @@ namespace EurekaHelper.Windows
                 ImGui.SetNextItemWidth(LabelSize);
                 ImGui.LabelText("##TimeLabel", Loc.Text("Minutes Before:"));
                 ImGui.SameLine();
-                ImGui.SetNextItemWidth(150f);
+                ImGui.SetNextItemWidth(UiScale.Px(150f));
                 ImGui.SliderInt("##TimeSlider", ref MinutesBefore, 1, 20, "%d", ImGuiSliderFlags.NoInput);
 
                 if (ImGui.Button(Loc.Text("Add"), new Vector2(ImGui.GetContentRegionAvail().X, 0.0f))) 
@@ -334,13 +334,13 @@ namespace EurekaHelper.Windows
                         ImGui.SetNextItemWidth(LabelSize);
                         ImGui.LabelText("##NameLabel", Loc.Text("Name:"));
                         ImGui.SameLine();
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(UiScale.Px(150f));
                         ImGui.InputTextWithHint("##Name", Loc.Text("Name of alarm"), ref AlarmName, 15);
 
                         ImGui.SetNextItemWidth(LabelSize);
                         ImGui.LabelText("##TypeLabel", Loc.Text("Type:"));
                         ImGui.SameLine();
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(UiScale.Px(150f));
                         var currentAlarmType = Array.IndexOf(Enum.GetValues<AlarmType>(), AlarmType);
                         if (ImGui.Combo("##AlarmTypeCombo", ref currentAlarmType, Loc.EnumNames<AlarmType>(), Enum.GetNames<AlarmType>().Length))
                             AlarmType = Enum.GetValues<AlarmType>()[currentAlarmType];
@@ -350,7 +350,7 @@ namespace EurekaHelper.Windows
                             ImGui.SetNextItemWidth(LabelSize);
                             ImGui.LabelText("##ZoneLabel", Loc.Text("Zone:"));
                             ImGui.SameLine();
-                            ImGui.SetNextItemWidth(150f);
+                            ImGui.SetNextItemWidth(UiScale.Px(150f));
                             var allZones = Constants.EurekaZones.Select(Utils.GetZoneName).ToArray();
                             var currentZone = Array.IndexOf(allZones, Utils.GetZoneName(AlarmZone));
                             if (ImGui.Combo("##AlarmZoneCombo", ref currentZone, allZones, 4))
@@ -359,7 +359,7 @@ namespace EurekaHelper.Windows
                             ImGui.SetNextItemWidth(LabelSize);
                             ImGui.LabelText("##WeatherLabel", Loc.Text("Weather:"));
                             ImGui.SameLine();
-                            ImGui.SetNextItemWidth(150f);
+                            ImGui.SetNextItemWidth(UiScale.Px(150f));
 
                             // each zone has a different set of weathers:
                             var selectedZoneWeathers = AlarmZone switch
@@ -386,7 +386,7 @@ namespace EurekaHelper.Windows
                             ImGui.SetNextItemWidth(LabelSize);
                             ImGui.LabelText("##TimeLabel", Loc.Text("Time:"));
                             ImGui.SameLine();
-                            ImGui.SetNextItemWidth(150f);
+                            ImGui.SetNextItemWidth(UiScale.Px(150f));
                             var currentTimeType = Array.IndexOf(Enum.GetValues<TimeType>(), TimeType);
                             if (ImGui.Combo("##TimeTypeCombo", ref currentTimeType, Enum.GetNames<TimeType>(), Enum.GetNames<TimeType>().Length))
                                 TimeType = Enum.GetValues<TimeType>()[currentTimeType];
@@ -395,7 +395,7 @@ namespace EurekaHelper.Windows
                         ImGui.SetNextItemWidth(LabelSize);
                         ImGui.LabelText("##SoundLabel", Loc.Text("Sound Effect:"));
                         ImGui.SameLine();
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(UiScale.Px(150f));
                         var useChatSoundEffect = EurekaHelper.Config.GlobalUseChatSoundEffect;
                         if (useChatSoundEffect)
                         {
@@ -415,7 +415,7 @@ namespace EurekaHelper.Windows
                         ImGui.SetNextItemWidth(LabelSize);
                         ImGui.LabelText("##TimeLabel", Loc.Text("Minutes Before:"));
                         ImGui.SameLine();
-                        ImGui.SetNextItemWidth(150f);
+                        ImGui.SetNextItemWidth(UiScale.Px(150f));
                         ImGui.SliderInt("##TimeSlider", ref MinutesBefore, 1, 20, "%d", ImGuiSliderFlags.NoInput);
 
                         if (ImGui.Button(Loc.Text("Update"), new Vector2(ImGui.GetContentRegionAvail().X, 0.0f)))
