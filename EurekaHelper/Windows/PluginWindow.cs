@@ -677,7 +677,10 @@ namespace EurekaHelper.Windows
                 {
                     ImGui.PushStyleColor(ImGuiCol.Button, BlueColor);
                     if (ImGui.SmallButton($"{Loc.Text("RESET")}##{fate.TrackerId}"))
+                    {
+                        fate.ResetCommunityKill();
                         EurekaHelper.RunInBackground("BA 分頁 RESET", () => baConnection.Reset((ushort)trackerId));
+                    }
                     ImGui.PopStyleColor();
                 }
                 else if (!fate.IsPopped())
@@ -694,7 +697,10 @@ namespace EurekaHelper.Windows
                 {
                     ImGui.PushStyleColor(ImGuiCol.Button, RedColor);
                     if (ImGui.SmallButton($"{Loc.Text("RESET")}##{fate.TrackerId}"))
+                    {
+                        fate.ResetCommunityKill();
                         EurekaHelper.RunInBackground("BA 分頁 RESET", () => baConnection.Reset((ushort)trackerId));
+                    }
                     ImGui.PopStyleColor();
                 }
             }
@@ -896,6 +902,8 @@ namespace EurekaHelper.Windows
                         if (ImGui.SmallButton(Loc.Text("Confirm?")))
                         {
                             var conn = Connection;
+                            foreach (var resetFate in conn.GetTracker()?.GetFates() ?? new List<EurekaFate>())
+                                resetFate.ResetCommunityKill();
                             EurekaHelper.RunInBackground("全部重設", () => conn.ResetAll());
                             ImGui.CloseCurrentPopup();
                         }
@@ -1392,6 +1400,8 @@ namespace EurekaHelper.Windows
                         ImGui.PushStyleColor(ImGuiCol.Button, RedColor);
                         if (ImGui.Button($"{Loc.Text("RESET")}##{fate.TrackerId}", new Vector2(ImGui.GetColumnWidth(), 0.0f)))
                         {
+                            // 使用者明確按重設：社群那欄也一起清，否則畫面仍顯示社群時間、按鈕不會變回 POP。
+                            fate.ResetCommunityKill();
                             var conn = Connection;
                             var trackerId = fate.TrackerId;
                             EurekaHelper.RunInBackground("RESET", () => conn.Reset((ushort)trackerId));

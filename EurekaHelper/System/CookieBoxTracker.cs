@@ -15,7 +15,7 @@ namespace EurekaHelper.System
     // its /eureka/state node in Firebase Realtime Database is readable without authentication. Feeds its NM pop times
     // into our own zone trackers. Deliberately one persistent Server-Sent-Events connection per stream instead of
     // polling (this must not hit the API repeatedly); it reconnects only on drop. Only known, mapped short keys (see
-    // BossNameByShortKey) are fed into EurekaFate.SetKill; anything else (e.g. Bunny Fates) is intentionally skipped.
+    // BossNameByShortKey) are fed into EurekaFate.SetCommunityKill; anything else (e.g. Bunny Fates) is intentionally skipped.
     public class CookieBoxTracker : IDisposable
     {
         private const string BaseUrl = "https://eureka-tracker-64cc3-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -55,11 +55,8 @@ namespace EurekaHelper.System
         // (recorded silently) rather than a live discovery (which notifies).
         private static readonly TimeSpan BackfillThreshold = TimeSpan.FromMinutes(5);
 
-        // A remote report within this tolerance of what we already have (earlier OR later) is
-        // treated as "the same spawn, just observed with slightly different precision" and
-        // ignored - our own local timestamp (however it was obtained) stays authoritative.
-        // Anything outside the window - whether the remote report is earlier or later - is
-        // treated as genuinely new/corrected information and overwrites the local value.
+        // 社群回報只寫 EurekaFate 的社群欄，而且只收比社群欄新的（重連快照會重播舊值）。
+        // 比畫面上的時間（兩欄較新者）新不到這個容差＝同一次出現，不通知、不轉送。
         private static readonly TimeSpan ReconcileTolerance = TimeSpan.FromMinutes(5);
 
         // Best-effort short-key -> EurekaFate.BossName map. The named "lord"/"bao" keys (like "arthro") come from observed
@@ -395,7 +392,7 @@ namespace EurekaHelper.System
                 if (timestamp < cutoff)
                     continue;
 
-                ApplySpawn(prop.Name, timestamp, notify: false, skipCurrentZone: false);
+                ApplySpawn(prop.Name, timestamp, notify: false, forward: true, skipCurrentZone: false);
                 applied++;
             }
 
@@ -578,7 +575,7 @@ namespace EurekaHelper.System
             // or ["history","h_reset_hydatos_..."]. Anything else (otherReporters, lastUpdated,
             // ...) is intentionally ignored - we only care about these subtrees.
             if (baseSegments.Length == 2 && baseSegments[0] == "spawns" && node.Type == JTokenType.Integer)
-                ApplySpawn(baseSegments[1], (long)node, notify: !isInitial);
+                ApplySpawn(baseSegments[1], (long)node, notify: !isInitial, forward: !isInitial);
             else if (baseSegments.Length == 2 && baseSegments[0] == "history")
                 ApplyHistoryKey(baseSegments[1], isInitial);
             else if (baseSegments.Length == 2 && baseSegments[0] == "newIslandMark" && node.Type == JTokenType.Integer)
@@ -611,7 +608,8 @@ namespace EurekaHelper.System
                 _activeTriggersByEventKey.Remove(eventKey);
         }
 
-        private void ApplySpawn(string shortKey, long timestamp, bool notify, bool skipCurrentZone = true)
+        // forward：重連時的整份快照不轉送（那是舊資料重播，不是新回報）；即時事件與手動補抓照舊。
+        private void ApplySpawn(string shortKey, long timestamp, bool notify, bool forward, bool skipCurrentZone = true)
         {
             if (!BossNameByShortKey.TryGetValue(shortKey, out var bossName))
                 return;
@@ -630,7 +628,7 @@ namespace EurekaHelper.System
                 if (fate == null)
                     continue;
 
-                if (!ReconcileKillTime(connection, fate, timestamp))
+                if (!ReconcileKillTime(connection, fate, timestamp, forward))
                     continue;
 
                 // A live event can still carry an old timestamp - e.g. someone using the site's
@@ -648,21 +646,20 @@ namespace EurekaHelper.System
             }
         }
 
-        // Shared by ApplySpawn (regular NMs) and ReconcileBaEncounter (Ovni/Tristitia): applies a
-        // remote kill/pop timestamp to a local EurekaFate only if it differs from what we already
-        // have by more than ReconcileTolerance either way, then persists it to the shared tracker
-        // backend so it survives a plugin reload. Returns whether it was actually applied (the
-        // caller uses this to decide whether the change is also worth a notification).
-        private static bool ReconcileKillTime(EurekaConnectionManager connection, EurekaFate fate, long timestamp)
+        // ApplySpawn 與 ReconcileBaEncounter 共用。回傳＝畫面上的時間是否因此變新（呼叫端據此決定要不要通知）。
+        private static bool ReconcileKillTime(EurekaConnectionManager connection, EurekaFate fate, long timestamp, bool forward)
         {
-            var localKilledAt = fate.GetKilledAt();
-            if (localKilledAt != -1 && Math.Abs(timestamp - localKilledAt) <= ReconcileTolerance.TotalMilliseconds)
+            var community = fate.GetCommunityKilledAt();
+            if (community != -1 && timestamp <= community)
                 return false;
 
-            fate.SetKill(timestamp);
+            var shown = fate.GetKilledAt();
+            fate.SetCommunityKill(timestamp);
+            if (shown != -1 && timestamp - shown <= ReconcileTolerance.TotalMilliseconds)
+                return false;
 
             // 轉送第三方資料到 ffxiv-eureka.com 有自己的開關（沒設定過時跟著自動回報）；本機時間照樣更新。
-            if (EurekaHelper.Config.ForwardCommunityPops() && fate.TrackerId is { } trackerId && connection.IsConnected() && connection.CanModify())
+            if (forward && EurekaHelper.Config.ForwardCommunityPops() && fate.TrackerId is { } trackerId && connection.IsConnected() && connection.CanModify())
                 EurekaHelper.RunInBackground("轉送社群回報的觸發時間", () => connection.SetPopTime(trackerId, timestamp));
 
             return true;
@@ -800,8 +797,9 @@ namespace EurekaHelper.System
                 if (fate == null)
                     continue;
 
-                if (ReconcileKillTime(connection, fate, killedAt))
-                    fate.SetRespawnDuration(respawnDuration);
+                // 長度跟著社群的 isNatural 走，不論時間這次有沒有被採用（時間沒變也可能是長度被更正）。
+                fate.SetRespawnDuration(respawnDuration);
+                ReconcileKillTime(connection, fate, killedAt, forward: true);
             }
         }
 
@@ -819,21 +817,33 @@ namespace EurekaHelper.System
             if (!match.Success || !ZoneIndexByName.TryGetValue(match.Groups[1].Value, out var zoneIndex))
                 return;
 
+            ClearCommunityTimes(zoneIndex, $"Zone reset detected ({match.Groups[1].Value})");
+        }
+
+        // 社群的重置只清社群那欄；人在該區時整個略過（社群追的不一定是玩家這個實例），比照 ApplySpawn。
+        private static void ClearCommunityTimes(int zoneIndex, string reason)
+        {
+            if (zoneIndex == ZoneManager.CurrentZoneIndex)
+            {
+                DalamudApi.Log.Information($"[CookieBoxTracker] {reason} - 略過所在區（zone index {zoneIndex}），不清 NM 時間");
+                return;
+            }
+
             var connection = EurekaHelper.Plugin.PluginWindow.GetConnection(zoneIndex);
             var fates = connection.GetTracker()?.GetFates();
             if (fates == null)
                 return;
 
             foreach (var fate in fates)
-                fate.ResetKill();
+                fate.ResetCommunityKill();
 
-            DalamudApi.Log.Information($"[CookieBoxTracker] Zone reset detected ({match.Groups[1].Value}) - cleared local pop times for zone index {zoneIndex}");
+            DalamudApi.Log.Information($"[CookieBoxTracker] {reason} - cleared community pop times for zone index {zoneIndex}");
         }
 
         // /eureka/state/newIslandMark/<zone> is written by the site the moment a "new island"
         // reset is reported - it lands before the corresponding history/h_reset_<zone>_... entry
         // (which ApplyHistoryKey also reacts to), so acting on it here clears local pop times a
-        // little sooner. Reacting to both is harmless - EurekaFate.ResetKill() is idempotent.
+        // little sooner. Reacting to both is harmless - EurekaFate.ResetCommunityKill() is idempotent.
         private void ApplyNewIslandMark(string zoneName, bool isInitial)
         {
             if (isInitial)
@@ -842,15 +852,7 @@ namespace EurekaHelper.System
             if (!ZoneIndexByName.TryGetValue(zoneName, out var zoneIndex))
                 return;
 
-            var connection = EurekaHelper.Plugin.PluginWindow.GetConnection(zoneIndex);
-            var fates = connection.GetTracker()?.GetFates();
-            if (fates == null)
-                return;
-
-            foreach (var fate in fates)
-                fate.ResetKill();
-
-            DalamudApi.Log.Information($"[CookieBoxTracker] New island mark detected ({zoneName}) - cleared local pop times for zone index {zoneIndex}");
+            ClearCommunityTimes(zoneIndex, $"New island mark detected ({zoneName})");
         }
 
         private void HandleTriggeringEvent(string eventName, string json)

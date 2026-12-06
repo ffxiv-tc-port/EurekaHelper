@@ -105,7 +105,8 @@ namespace EurekaHelper.System
                 // with the 30-minute confirmed-kill cooldown, anchored to this actual moment
                 // instead.
                 fate.SetRespawnDuration(ConfirmedKillRespawnDuration);
-                DisplayFatePop(fate, DateTimeOffset.Now.ToUnixTimeMilliseconds(), notify: false);
+                DisplayFatePop(fate, DateTimeOffset.Now.ToUnixTimeMilliseconds(), notify: false,
+                    respawnDuration: ConfirmedKillRespawnDuration, overridePopped: true);
             }
         }
 
@@ -221,7 +222,7 @@ namespace EurekaHelper.System
         {
             fate.SetRespawnDuration(NaturalTimeoutRespawnDuration);
             var assumedKillTimestamp = DateTimeOffset.Now.Add(AssumedEventDuration).ToUnixTimeMilliseconds();
-            DisplayFatePop(fate, assumedKillTimestamp, notify);
+            DisplayFatePop(fate, assumedKillTimestamp, notify, respawnDuration: NaturalTimeoutRespawnDuration);
         }
 
         // DisplayFatePop's AutoPopFate logic only fires off the newFates diff, a one-shot edge trigger against lastFates.
@@ -275,7 +276,8 @@ namespace EurekaHelper.System
         // to now) - used by Ovni/Tristitia's virtual/confirmed-kill handling below, where the
         // "true" pop moment isn't simply "whenever we noticed". notify controls the toast/chat/
         // sound entirely, for the same two fates' silent kill-confirmation correction.
-        public static void DisplayFatePop(EurekaFate fate, long? popTimestamp = null, bool notify = true)
+        public static void DisplayFatePop(EurekaFate fate, long? popTimestamp = null, bool notify = true,
+            TimeSpan? respawnDuration = null, bool overridePopped = false)
         {
             Loc.TryEurekaName(fate.BossName, out var bossName);
             var sb = new SeStringBuilder()
@@ -342,8 +344,12 @@ namespace EurekaHelper.System
                         if (trackerFate is null)
                             return;
 
-                        if (!trackerFate.IsPopped() || (EurekaHelper.Config.AutoPopFateWithinRange && trackerFate.IsRespawnTimeWithinRange(TimeSpan.FromMinutes(5))))
+                        // overridePopped：擊倒確認要蓋掉發現時送出的估計時間。冷卻長度寫在畫面讀的連線那份上，
+                        // 而且只在這次真的送出時間時才寫：時間不是我們給的，就不知道它該配哪種長度。
+                        if (overridePopped || !trackerFate.IsPopped() || (EurekaHelper.Config.AutoPopFateWithinRange && trackerFate.IsRespawnTimeWithinRange(TimeSpan.FromMinutes(5))))
                         {
+                            if (respawnDuration is { } duration)
+                                trackerFate.SetRespawnDuration(duration);
                             var trackerId = fate.TrackerId;
                             EurekaHelper.RunInBackground("自動回報 NM 出現", () => connection.SetPopTime((ushort)trackerId, timestamp));
                         }

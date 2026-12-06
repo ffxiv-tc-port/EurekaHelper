@@ -22,7 +22,11 @@ namespace EurekaHelper.XIV
         public EurekaElement BossElement { get; private set; }
         public EurekaElement SpawnByElement { get; private set; }
         public bool SpawnByRequiredNight { get; private set; }
+        // 兩欄各自更新、互不覆蓋：KilledAt＝ffxiv-eureka.com 追蹤器（伺服器每次更新整欄重設），
+        // CommunityKilledAt＝社群站回報。顯示與判斷一律取較新的那欄；-1＝沒有。
         private long KilledAt { get; set; }
+        private long CommunityKilledAt { get; set; } = -1;
+        private long EffectiveKilledAt => Math.Max(KilledAt, CommunityKilledAt);
         public byte FateProgress { get; set; }
         public bool IncludeInTracker { get; private set; }
         public bool IsBunnyFate { get; private set; }
@@ -59,7 +63,11 @@ namespace EurekaHelper.XIV
             FateLevel = fateLevel;
         }
 
-        public bool IsPopped() => KilledAt != -1 && (KilledAt + (long)RespawnDuration.TotalMilliseconds) > DateTimeOffset.Now.ToUnixTimeMilliseconds();
+        public bool IsPopped()
+        {
+            var killedAt = EffectiveKilledAt;
+            return killedAt != -1 && (killedAt + (long)RespawnDuration.TotalMilliseconds) > DateTimeOffset.Now.ToUnixTimeMilliseconds();
+        }
 
         public bool IsRespawnTimeWithinRange(TimeSpan timespan) => GetRespawnTimeleft() <= timespan;
         
@@ -119,10 +127,11 @@ namespace EurekaHelper.XIV
             return remaining;
         }
 
-        public DateTime GetPoppedTime() => EorzeaTime.Zero.AddMilliseconds(KilledAt).ToLocalTime();
+        public DateTime GetPoppedTime() => EorzeaTime.Zero.AddMilliseconds(EffectiveKilledAt).ToLocalTime();
 
-        public TimeSpan GetRespawnTimeleft() => TimeSpan.FromMilliseconds(KilledAt + RespawnDuration.TotalMilliseconds - DateTimeOffset.Now.ToUnixTimeMilliseconds());
+        public TimeSpan GetRespawnTimeleft() => TimeSpan.FromMilliseconds(EffectiveKilledAt + RespawnDuration.TotalMilliseconds - DateTimeOffset.Now.ToUnixTimeMilliseconds());
 
+        // 只清追蹤器那欄；社群那欄用 ResetCommunityKill。
         public void ResetKill() => KilledAt = -1;
 
         // Lets a fate's cooldown length vary per-occurrence instead of being fixed at
@@ -132,6 +141,13 @@ namespace EurekaHelper.XIV
 
         public void SetKill(long time) => KilledAt = time;
 
-        public long GetKilledAt() => KilledAt;
+        // 兩欄較新的那個（畫面看到的時間）。
+        public long GetKilledAt() => EffectiveKilledAt;
+
+        public void SetCommunityKill(long time) => CommunityKilledAt = time;
+
+        public void ResetCommunityKill() => CommunityKilledAt = -1;
+
+        public long GetCommunityKilledAt() => CommunityKilledAt;
     }
 }
