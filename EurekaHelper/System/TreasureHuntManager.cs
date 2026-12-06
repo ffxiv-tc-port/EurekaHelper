@@ -379,6 +379,17 @@ namespace EurekaHelper.System
             _navTarget.Clear();
             EndPotHunt(PotHuntEndReason.Logout);
             _mappyOverlay.ClearCandidates();
+            ClearRoundOnLeave("登出");
+        }
+
+        // 提示鏈只對發出它的那一區有效（扇形以「換區即銷毀」加入）；同區內的 TerritoryChanged（例如換實例回同一區）不清。
+        private void ClearRoundOnLeave(string reason, ushort? newTerritoryId = null)
+        {
+            if (_hints.Count == 0 || (newTerritoryId is { } id && _hints[^1].TerritoryId == id))
+                return;
+
+            DalamudApi.Log.Information($"[TreasureHuntManager] {reason}：清掉上一區的 {_hints.Count} 則尋寶提示");
+            ClearRound();
         }
 
         // 出錯不能擋到同一幀的其他處理（同一插件的 Framework.Update 共用一個 try/catch），只記第一次。
@@ -488,6 +499,7 @@ namespace EurekaHelper.System
             _navTarget.Clear();
             EndPotHunt(PotHuntEndReason.TerritoryChanged);
             _mappyOverlay.ClearCandidates();
+            ClearRoundOnLeave("換區", territoryId);
         }
 
         private void OnChatMessage(XivChatType type, int timestamp, ref SeString sender, ref SeString message, ref bool isHandled)
@@ -539,12 +551,17 @@ namespace EurekaHelper.System
                 tierRange = UnknownTierFallback;
             }
 
+            var territoryId = DalamudApi.ClientState.TerritoryType;
+            if (_hints.Count > 0 && _hints[^1].TerritoryId != territoryId)
+                ClearRoundOnLeave("新提示和上一則不在同一區", territoryId);
+
             if (_hints.Count == 0)
                 BeginCandidateHunt(new Vector2(player.Position.X, player.Position.Z));
 
             _hints.Add(new TreasureHint
             {
                 Timestamp = DateTime.Now,
+                TerritoryId = territoryId,
                 Origin = player.Position,
                 DirectionText = direction,
                 TierText = tier,
@@ -1083,6 +1100,15 @@ namespace EurekaHelper.System
                 }
             }
 
+            // 有本區旗標才登記序號（急停／清除／卸載才停得到這條）；沒有旗標時 vnavmesh 不會動，登記了反而會去停別人的路。
+            if (TryReadGameFlag(out var gameFlag, out var gameFlagTerritory) && gameFlagTerritory == DalamudApi.ClientState.TerritoryType)
+            {
+                var sequence = _navTarget.Publish(new Vector3(gameFlag.X, 0f, gameFlag.Y), false);
+                _vnavRouting.NoteUnownedSend();
+                SendMoveFlag(source, $"使用者的旗標；第 {sequence} 次自動走向");
+                return;
+            }
+
             _vnavRouting.NoteUnownedSend();
             SendMoveFlag(source);
         }
@@ -1138,9 +1164,8 @@ namespace EurekaHelper.System
             ClearRound();
         }
 
-        // 唯二會清掉目前這輪提示鏈跟畫面上扇形的地方：玩家自己按「清除」，或 OnTreasureFound 挖到寶藏時。
-        // 刻意不會因為換區、閒置太久等情況自動清掉 - 扇形範圍通常要花好幾分鐘才走得到，
-        // 自動清掉只會讓畫面上的參考線消失卻沒有新的可看。
+        // 清掉目前這輪提示鏈跟畫面上扇形：玩家按「清除」、挖到寶藏、離開該區（ClearRoundOnLeave）。
+        // 刻意不因為閒置太久自動清掉 - 扇形範圍通常要花好幾分鐘才走得到，清掉只會讓參考線消失卻沒有新的可看。
         private void ClearRound()
         {
             EndPotHunt(PotHuntEndReason.Cleared);
@@ -1198,6 +1223,8 @@ namespace EurekaHelper.System
     public class TreasureHint
     {
         public DateTime Timestamp { get; set; }
+        // 0＝舊版存下的歷史紀錄（沒記區）。
+        public ushort TerritoryId { get; set; }
         public Vector3 Origin { get; set; }
         public string DirectionText { get; set; } = string.Empty;
         public string TierText { get; set; } = string.Empty;
