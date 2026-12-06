@@ -14,10 +14,10 @@ namespace EurekaHelper.XIV.Zones
         {
             MutantMonster.ForHydatos(50, "優雷卡死亡凝視", 827, 515, new Vector2(20.3f, 16.1f), MutationOutcome.Adapted, Any, Any, Any, Any, Any),
             MutantMonster.ForHydatos(50, "瓦爾南加", 827, 515, new Vector2(21.3f, 16.0f), MutationOutcome.Mutated, Night, Night, Night, Night, Night),
-            MutantMonster.ForHydatos(51, "豐水軟糊怪", 827, 515, new Vector2(16.5f, 19.5f), MutationOutcome.Adapted, Any, Any, Any, Any, Any),
-            MutantMonster.ForHydatos(51, "研究所長須豹", 827, 515, new Vector2(15.9f, 19.7f), MutationOutcome.Mutated, Night, Night, Night, Night, Night),
+            MutantMonster.ForHydatos(51, "豐水軟糊怪", 827, 515, new Vector2(16.5f, 19.5f), MutationOutcome.Adapted, Any, Any, Any, Any, Any), // 台服名待確認：候選 豐水布丁 8012
+            MutantMonster.ForHydatos(51, "研究所長須豹", 827, 515, new Vector2(15.9f, 19.7f), MutationOutcome.Mutated, Night, Night, Night, Night, Night), // 台服名待確認：區段內無候選
             MutantMonster.ForHydatos(52, "無魂搜尋者", 827, 515, new Vector2(17.0f, 25.0f), MutationOutcome.Adapted, Night, Night, Night, Night, Night),
-            MutantMonster.ForHydatos(52, "瓦爾沙蠶", 827, 515, new Vector2(14.5f, 15.8f), MutationOutcome.Mutated, Any, None, None, None, None),
+            MutantMonster.ForHydatos(52, "瓦爾沙蚤", 827, 515, new Vector2(14.5f, 15.8f), MutationOutcome.Mutated, Any, None, None, None, None),
             MutantMonster.ForHydatos(53, "雷暴元精", 827, 515, new Vector2(11.0f, 23.0f), MutationOutcome.Adapted, None, None, None, Any, None),
             MutantMonster.ForHydatos(53, "豐水榴彈怪", 827, 515, new Vector2(26.3f, 22.6f), MutationOutcome.Mutated, Night, Night, Night, Night, Night),
             MutantMonster.ForHydatos(54, "築巢公雛鳥", 827, 515, new Vector2(17.4f, 27.5f), MutationOutcome.Adapted, Any, Any, Any, Any, Any),

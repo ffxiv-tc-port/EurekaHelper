@@ -159,16 +159,6 @@
       "Thickness": 2.0
     }
   ],
-  "冰島元精": [
-    {
-      "Type": 2,
-      "Shape": 0,
-      "Radius": 0.0,
-      "ConeHalfAngleDegrees": 60,
-      "Color": 1090485799,
-      "Thickness": 2.0
-    }
-  ],
   "冰皮毒蜥蜴": [
     {
       "Type": 1,
@@ -236,16 +226,6 @@
       "Radius": 11.0,
       "ConeHalfAngleDegrees": 45,
       "Color": 218104063,
-      "Thickness": 2.0
-    }
-  ],
-  "化石暴龍": [
-    {
-      "Type": 3,
-      "Shape": 0,
-      "Radius": 0.0,
-      "ConeHalfAngleDegrees": 60,
-      "Color": 1085276415,
       "Thickness": 2.0
     }
   ],
@@ -446,7 +426,8 @@
       "Radius": 0.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1085276415,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認：候選 棺材守衛 6988（在 Anemos 區段）"
     }
   ],
   "多彩冠恐鳥": [
@@ -536,7 +517,8 @@
       "Radius": 0.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1085276415,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認"
     }
   ],
   "山谷蠍尾獅": [
@@ -626,16 +608,6 @@
       "Radius": 11.0,
       "ConeHalfAngleDegrees": 45,
       "Color": 218104063,
-      "Thickness": 2.0
-    }
-  ],
-  "常風元精": [
-    {
-      "Type": 2,
-      "Shape": 0,
-      "Radius": 0.0,
-      "ConeHalfAngleDegrees": 60,
-      "Color": 1090485799,
       "Thickness": 2.0
     }
   ],
@@ -886,7 +858,8 @@
       "Radius": 0.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1085276415,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認：候選 瓦爾腐屍 7468"
     }
   ],
   "恒冰阿納拉": [
@@ -896,7 +869,8 @@
       "Radius": 10.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1073807359,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認：Anala 台服譯「阿那羅」，Pagos 區段無"
     }
   ],
   "惡魔聖靈": [
@@ -1226,16 +1200,6 @@
       "Radius": 11.0,
       "ConeHalfAngleDegrees": 45,
       "Color": 218104063,
-      "Thickness": 2.0
-    }
-  ],
-  "湧火元精": [
-    {
-      "Type": 2,
-      "Shape": 0,
-      "Radius": 0.0,
-      "ConeHalfAngleDegrees": 60,
-      "Color": 1090485799,
       "Thickness": 2.0
     }
   ],
@@ -1946,7 +1910,8 @@
       "Radius": 10.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1073807359,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認"
     }
   ],
   "瓦爾螳螂": [
@@ -2236,7 +2201,8 @@
       "Radius": 10.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1073807359,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認"
     }
   ],
   "艾托洛斯": [
@@ -2489,16 +2455,6 @@
       "Thickness": 2.0
     }
   ],
-  "豐水元精": [
-    {
-      "Type": 2,
-      "Shape": 0,
-      "Radius": 0.0,
-      "ConeHalfAngleDegrees": 60,
-      "Color": 1090485799,
-      "Thickness": 2.0
-    }
-  ],
   "豐水夜蟾蜍": [
     {
       "Type": 1,
@@ -2536,7 +2492,8 @@
       "Radius": 0.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1085276415,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認"
     }
   ],
   "豐水布丁": [
@@ -2636,7 +2593,8 @@
       "Radius": 10.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1073807359,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認"
     }
   ],
   "豐水聖靈": [
@@ -2676,7 +2634,8 @@
       "Radius": 10.0,
       "ConeHalfAngleDegrees": 60,
       "Color": 1073807359,
-      "Thickness": 2.0
+      "Thickness": 2.0,
+      "Note": "台服名待確認"
     }
   ],
   "豐水魔陸魚": [
@@ -2949,6 +2908,16 @@
       "Thickness": 2.0
     }
   ],
+  "雨元精": [
+    {
+      "Type": 2,
+      "Shape": 0,
+      "Radius": 0.0,
+      "ConeHalfAngleDegrees": 60,
+      "Color": 1090485799,
+      "Thickness": 2.0
+    }
+  ],
   "雪地海月水母": [
     {
       "Type": 1,
@@ -3071,12 +3040,13 @@
   ],
   "颱風元精": [
     {
-      "Type": 3,
+      "Type": 2,
       "Shape": 0,
       "Radius": 10.0,
       "ConeHalfAngleDegrees": 60,
-      "Color": 1085276415,
-      "Thickness": 2.0
+      "Color": 1090485799,
+      "Thickness": 2.0,
+      "Note": "型別待確認：同族都是魔法型，這筆原標血量型"
     }
   ],
   "食腐獅鷲": [
@@ -3156,6 +3126,16 @@
       "Radius": 11.0,
       "ConeHalfAngleDegrees": 45,
       "Color": 218104063,
+      "Thickness": 2.0
+    }
+  ],
+  "龍化石": [
+    {
+      "Type": 3,
+      "Shape": 0,
+      "Radius": 0.0,
+      "ConeHalfAngleDegrees": 60,
+      "Color": 1085276415,
       "Thickness": 2.0
     }
   ],

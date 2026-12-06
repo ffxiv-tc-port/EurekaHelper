@@ -34,7 +34,7 @@ namespace EurekaHelper.XIV
         public ushort MapId { get; private set; }
 
         // Null for mobs the wiki lists as roaming multiple checkpoints across the zone (e.g.
-        // 虛無炎龍/虛無冰雪龍) rather than a single fixed spot - still worth listing/tracking
+        // 虛空炎龍/虛無冰雪龍) rather than a single fixed spot - still worth listing/tracking
         // status for, just nothing to navigate to.
         public Vector2? Position { get; private set; }
         public IReadOnlyDictionary<EurekaWeather, MutationWindow> WeatherWindows { get; private set; }

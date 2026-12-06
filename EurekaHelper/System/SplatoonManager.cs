@@ -29,13 +29,13 @@ namespace EurekaHelper.System
         {
             // 聽覺型 (Aural) - blind to sight, aggros on movement/running past. Core counter:
             // walk (not run) past them.
-            ["舊日之影"] = AggroType.Aural,      // Anemos, Lv18-22 (Shadow Wraith)
+            ["舊日之影"] = AggroType.Aural,      // Anemos, Lv18-22 (Shadow Wraith) 台服名待確認
             ["虛無冰雪龍"] = AggroType.Aural,     // Pagos, Lv40 (Frozen Void Dragon) - the famous "sleeping dragon"
-            ["恒冰阿納拉"] = AggroType.Aural,     // Pagos, Lv29-31 (Pagos Anala)
+            ["恒冰阿納拉"] = AggroType.Aural,     // Pagos, Lv29-31 (Pagos Anala) 台服名待確認：Anala 台服譯「阿那羅」，Pagos 區段無
             ["湧火鷹蜂"] = AggroType.Aural,       // Pyros, Lv50 (Pyros Hawk)
-            ["瓦爾蜘蛛"] = AggroType.Aural,       // Pyros, Lv45-47 (Val Tarantula)
-            ["豐水睡龍"] = AggroType.Aural,       // Hydatos, Lv65 (Hydatos Void Dragon)
-            ["豐水魔界花"] = AggroType.Aural,     // Hydatos, Lv58-60 (Hydatos Morbol)
+            ["瓦爾蜘蛛"] = AggroType.Aural,       // Pyros, Lv45-47 (Val Tarantula) 台服名待確認
+            ["豐水睡龍"] = AggroType.Aural,       // Hydatos, Lv65 (Hydatos Void Dragon) 台服名待確認
+            ["豐水魔界花"] = AggroType.Aural,     // Hydatos, Lv58-60 (Hydatos Morbol) 台服名待確認
 
             // Sourced from a JP community Splatoon-layout blog post (actual in-game verified
             // detection ranges, not a guess) - see System/AggroRanges.seed.json for the precise
@@ -49,13 +49,13 @@ namespace EurekaHelper.System
             // below ~30% HP regardless of facing/distance. Core counter: don't run around at
             // night below 30% HP.
             ["瓦爾幽靈"] = AggroType.Blood,       // Anemos (Val Specter), triggers Lv19 NM Lamashtu
-            ["化石暴龍"] = AggroType.Blood,       // Anemos (Fossil Dragon), triggers Lv20 NM Fafnir
-            ["恒冰屍骸"] = AggroType.Blood,       // Pagos (Pagos Corpse)
-            ["墓地守衛"] = AggroType.Blood,       // Pagos (Gravekeeper), triggers Lv33 NM Ker
+            ["龍化石"] = AggroType.Blood,         // Anemos (Fossil Dragon), triggers Lv20 NM Fafnir
+            ["恒冰屍骸"] = AggroType.Blood,       // Pagos (Pagos Corpse) 台服名待確認：候選 瓦爾腐屍 7468
+            ["墓地守衛"] = AggroType.Blood,       // Pagos (Gravekeeper), triggers Lv33 NM Ker 台服名待確認：候選 棺材守衛 6988（在 Anemos 區段）
             ["湧火白狼"] = AggroType.Blood,       // Pyros (Pyros Wolf)
             ["湧火浮靈"] = AggroType.Blood,       // Pyros (Pyros Bhoot), triggers Lv35 NM Leucosia
-            ["豐水巫妖"] = AggroType.Blood,       // Hydatos (Hydatos Lich)
-            ["實驗體"] = AggroType.Blood,         // Hydatos (Experimental Tomestones)
+            ["豐水巫妖"] = AggroType.Blood,       // Hydatos (Hydatos Lich) 台服名待確認
+            ["實驗體"] = AggroType.Blood,         // Hydatos (Experimental Tomestones) 台服名待確認
 
             // Name-pattern based (屍人兵/幽靈/無魂/腐屍/殭屍 = corpse/soulless/carrion naming,
             // matching the confirmed Blood-type mobs above) rather than individually source-
@@ -76,11 +76,14 @@ namespace EurekaHelper.System
 
             // 魔法偵測型/元精系 (Magic) - only spawn in specific weather, aggro on any nearby
             // spell/magic-category action (including healing, Logos actions). Core counter:
-            // don't cast anything near them.
-            ["常風元精"] = AggroType.Magic,       // Anemos, Showers/Gales
-            ["冰島元精"] = AggroType.Magic,       // Pagos, Thunder/Blizzards
-            ["湧火元精"] = AggroType.Magic,       // Pyros, Heat Waves/Fair Skies
-            ["豐水元精"] = AggroType.Magic,       // Hydatos, Thunderstorms/Squall
+            // don't cast anything near them. Keyed by the real per-weather sprite names (BNpcName); Hydatos reuses the
+            // Pagos/Pyros rows, so it has no names of its own here.
+            ["雨元精"] = AggroType.Magic,         // Anemos
+            ["颱風元精"] = AggroType.Magic,       // Anemos, Pyros - 型別待確認（種子檔原標血量型）
+            ["雪暴元精"] = AggroType.Magic,       // Pagos, Pyros
+            ["雷暴元精"] = AggroType.Magic,       // Pagos, Pyros
+            ["融雪元精"] = AggroType.Magic,       // Pagos
+            ["餘燼元精"] = AggroType.Magic,       // Pagos, Pyros
             ["死亡元精"] = AggroType.Magic,       // Hydatos (Death Sprite) - 元精 naming pattern, JP-sourced radius
         };
 
