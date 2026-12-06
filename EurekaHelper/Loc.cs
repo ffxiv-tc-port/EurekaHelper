@@ -1124,6 +1124,7 @@ internal static class Loc
 		["Registered As"] = "已登記為",
 		["Visual (default)"] = "視覺（預設）",
 		["Re-reads AggroRanges.json after you've edited it, without needing to restart the plugin."] = "修改 AggroRanges.json 後重新讀取，不需要重啟插件。",
+		["Aggro ranges: updated {0} untouched default entries in AggroRanges.json (an old monster name renamed to its TC name; mobs auto-registered as sight-based that are actually another detection type switched to that type). Entries you adjusted yourself were left alone. The original file was backed up as {1}."] = "仇恨範圍：已更新 AggroRanges.json 裡 {0} 筆沒動過的預設條目（舊怪物名改成台服名稱；自動登記成視覺型、實際是其他偵測型的怪改成該型）。你自己調整過的條目沒有動，原檔已備份為 {1}。",
 		["? (not measured)"] = "？（尚未實測）",
 		["(range ?)"] = "（範圍未知）",
 		["This aggro type has no measured radius yet, so nothing is drawn for it in-game by default. Lock the mob and measure it below, or turn on the \"unmeasured\" marker in Configuration."] = "這個仇恨類型還沒有實測半徑，所以預設在遊戲畫面上完全不會畫出來。可以鎖定該怪在下方實測填入，或到設定頁開啟「範圍未知標記」。",

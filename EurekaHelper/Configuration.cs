@@ -128,6 +128,9 @@ namespace EurekaHelper
         // 預設關閉：沿用現行行為（不畫）。
         public bool ShowUnmeasuredAggroMarkers = false;
 
+        // AggroRanges.json 一次性遷移已跑過的版本（System/AggroRangesMigration.cs）；跑過就不再跑，手動改回的條目不會被再改。
+        public int AggroRangesMigrationVersion = 0;
+
         // 在優雷卡／兵武塔標示隱藏陷阱與傳送門的「可能有／已確認」兩態（見
         // System/HazardManager.cs）。預設關閉：需要玩家自己先分類 DataId 才會有東西畫，
         // 而且需要裝 Splatoon。

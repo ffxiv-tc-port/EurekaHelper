@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using EurekaHelper.XIV;
@@ -91,6 +92,9 @@ namespace EurekaHelper.System
         private readonly string _seenMonstersPath;
         // 鍵一律是 MonsterNameKey.Normalize 過的寫法：載入時換掉 7.25 前的舊寫法，查詢與新增也先正規化。
         private Dictionary<string, List<AggroRangeConfig>> _aggroRanges = new();
+        // 讀檔成功才為 true：讀壞的檔已改用空資料，不對它跑遷移、也不設遷移旗標。
+        private bool _configLoaded;
+        private string _pendingMigrationNotice;
         private HashSet<string> _seenMonsters = new();
 
         // "變異怪物" (mutant field mobs, unrelated to the aggro ranges above): under certain weather/time-of-day a normal mob
@@ -121,12 +125,15 @@ namespace EurekaHelper.System
             _seenMonstersPath = Path.Combine(DalamudApi.PluginInterface.GetPluginConfigDirectory(), "SeenMonsters.json");
             EnsureConfigFileExists();
             LoadConfig();
+            RunOneTimeMigration();
             LoadSeenMonsters();
 
             EurekaHelper.EnsureECommons();
             Splatoon.SetOnConnect(OnSplatoonConnect);
 
             DalamudApi.ClientState.TerritoryChanged += OnTerritoryChanged;
+            if (DalamudApi.ClientState.IsLoggedIn)
+                FlushMigrationNotice();
             if (Utils.IsPlayerInEurekaZone(DalamudApi.ClientState.TerritoryType))
                 DalamudApi.Framework.Update += OnFrameworkUpdate;
         }
@@ -138,6 +145,7 @@ namespace EurekaHelper.System
 
         private void OnTerritoryChanged(ushort territoryId)
         {
+            FlushMigrationNotice();
             Splatoon.RemoveDynamicElements(LayerName);
             Splatoon.RemoveDynamicElements(MutationLayerName);
             _adaptedNames = new();
@@ -646,16 +654,82 @@ namespace EurekaHelper.System
             DrawForCurrentZone();
         }
 
-        private void SaveConfig()
+        private void SaveConfig() => TryWriteConfig(_aggroRanges);
+
+        private bool TryWriteConfig(Dictionary<string, List<AggroRangeConfig>> ranges)
         {
             try
             {
-                Dalamud.Utility.FilesystemUtil.WriteAllTextSafe(_configPath, JsonConvert.SerializeObject(_aggroRanges, Formatting.Indented));
+                Dalamud.Utility.FilesystemUtil.WriteAllTextSafe(_configPath, JsonConvert.SerializeObject(ranges, Formatting.Indented));
+                return true;
             }
             catch (Exception ex)
             {
                 DalamudApi.Log.Error(ex, $"[SplatoonManager] 寫入 {_configPath} 失敗");
+                return false;
             }
+        }
+
+        // 旗標只在「沒東西要改」或「備份＋存檔都成功」後才設：備份或存檔失敗＝這次不改，下次載入再試。
+        private void RunOneTimeMigration()
+        {
+            if (!_configLoaded || EurekaHelper.Config.AggroRangesMigrationVersion >= AggroRangesMigration.Version)
+                return;
+
+            try
+            {
+                var migrated = JsonConvert.DeserializeObject<Dictionary<string, List<AggroRangeConfig>>>(JsonConvert.SerializeObject(_aggroRanges)) ?? new();
+                var result = AggroRangesMigration.Apply(migrated, KnownAggroNames, ReadSeedForMigration());
+                var skipped = result.Skipped.Count > 0 ? $"；略過：{string.Join("、", result.Skipped)}" : "";
+
+                if (result.Changed)
+                {
+                    var backup = SideFileBackup.BackupBeforeRewrite(_configPath, "SplatoonManager", $"migrate{AggroRangesMigration.Version}");
+                    if (backup == null || !TryWriteConfig(migrated))
+                        return;
+
+                    _aggroRanges = migrated;
+                    var count = result.Renamed.Count + result.Retyped.Count;
+                    DalamudApi.Log.Information($"[SplatoonManager] AggroRanges.json 一次性遷移（第 {AggroRangesMigration.Version} 版）：改名 {result.Renamed.Count} 筆（{string.Join("、", result.Renamed)}）；自動登記的視覺型預設改型 {result.Retyped.Count} 筆（{string.Join("、", result.Retyped)}）{skipped}；原檔備份為 {backup}");
+                    _pendingMigrationNotice = Loc.Format("Aggro ranges: updated {0} untouched default entries in AggroRanges.json (an old monster name renamed to its TC name; mobs auto-registered as sight-based that are actually another detection type switched to that type). Entries you adjusted yourself were left alone. The original file was backed up as {1}.", count, backup);
+                }
+                else
+                {
+                    DalamudApi.Log.Information($"[SplatoonManager] AggroRanges.json 一次性遷移（第 {AggroRangesMigration.Version} 版）：沒有需要改的條目{skipped}");
+                }
+
+                EurekaHelper.Config.AggroRangesMigrationVersion = AggroRangesMigration.Version;
+                EurekaHelper.Config.Save();
+            }
+            catch (Exception ex)
+            {
+                DalamudApi.Log.Error(ex, "[SplatoonManager] AggroRanges.json 一次性遷移失敗，檔案未改，下次載入再試");
+            }
+        }
+
+        // 種子檔讀不到只少一個資料來源（改型照樣用碼內表＋型別預設），不擋遷移。
+        private Dictionary<string, List<AggroRangeConfig>> ReadSeedForMigration()
+        {
+            try
+            {
+                var seed = ReadBundledSeed();
+                if (seed != null)
+                    MonsterNameKey.NormalizeKeys(ref seed);
+                return seed;
+            }
+            catch (Exception ex)
+            {
+                DalamudApi.Log.Warning($"[SplatoonManager] 遷移時讀不到出貨的 {SeedFileName}（{ex.Message}），只用碼內表");
+                return null;
+            }
+        }
+
+        private void FlushMigrationNotice()
+        {
+            // 建構子（載入執行緒）與換區（框架執行緒）都會呼叫：取走即清，只印一次。
+            var notice = Interlocked.Exchange(ref _pendingMigrationNotice, null);
+            if (notice != null)
+                EurekaHelper.PrintMessage(notice);
         }
 
         // Ships next to EurekaHelper.dll (see the csproj's <None Update="System\AggroRanges.seed.json">
@@ -682,19 +756,10 @@ namespace EurekaHelper.System
         {
             try
             {
-                var assemblyDir = Path.GetDirectoryName(DalamudApi.PluginInterface.AssemblyLocation.FullName);
-                if (assemblyDir == null)
-                    return false;
-
-                var bundledPath = Path.Combine(assemblyDir, "System", SeedFileName);
-                if (!File.Exists(bundledPath))
-                    return false;
-
-                var json = File.ReadAllText(bundledPath);
                 // Round-trip through the real model instead of a raw file copy, so a malformed
                 // seed file fails loudly here (falls back to KnownAggroNames) rather than writing
                 // garbage into the player's actual config.
-                var parsed = JsonConvert.DeserializeObject<Dictionary<string, List<AggroRangeConfig>>>(json);
+                var parsed = ReadBundledSeed();
                 if (parsed == null || parsed.Count == 0)
                     return false;
 
@@ -706,6 +771,20 @@ namespace EurekaHelper.System
                 DalamudApi.Log.Error(ex, $"[SplatoonManager] Failed to seed from bundled {SeedFileName}, falling back to KnownAggroNames-only seed");
                 return false;
             }
+        }
+
+        // 檔不在回 null；讀檔或解析失敗照樣擲，由呼叫端決定怎麼退。
+        private static Dictionary<string, List<AggroRangeConfig>> ReadBundledSeed()
+        {
+            var assemblyDir = Path.GetDirectoryName(DalamudApi.PluginInterface.AssemblyLocation.FullName);
+            if (assemblyDir == null)
+                return null;
+
+            var bundledPath = Path.Combine(assemblyDir, "System", SeedFileName);
+            if (!File.Exists(bundledPath))
+                return null;
+
+            return JsonConvert.DeserializeObject<Dictionary<string, List<AggroRangeConfig>>>(File.ReadAllText(bundledPath));
         }
 
         // Original fallback seed: every Eureka mob defaults to Visual (sight) aggro if it's not
@@ -740,7 +819,9 @@ namespace EurekaHelper.System
             try
             {
                 var json = File.ReadAllText(_configPath);
-                _aggroRanges = SideFileBackup.NullAsUnreadable(JsonConvert.DeserializeObject<Dictionary<string, List<AggroRangeConfig>>>(json), _configPath, "SplatoonManager") ?? new();
+                var parsed = SideFileBackup.NullAsUnreadable(JsonConvert.DeserializeObject<Dictionary<string, List<AggroRangeConfig>>>(json), _configPath, "SplatoonManager");
+                _configLoaded = parsed != null;
+                _aggroRanges = parsed ?? new();
                 _aggroRanges.Remove("EXAMPLE - 沙巴頓仙人掌怪");
                 var (renamed, merged) = MonsterNameKey.NormalizeKeys(ref _aggroRanges);
                 if (renamed > 0)
