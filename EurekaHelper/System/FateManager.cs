@@ -71,10 +71,15 @@ namespace EurekaHelper.System
 
         private void OnChatMessage(XivChatType type, int timestamp, ref SeString sender, ref SeString message, ref bool isHandled)
         {
-            if (EurekaTracker == null)
+            // 離開優雷卡時 EurekaTracker 設回 null；擊倒確認只對 Ovni／Tristitia（都在 Hydatos）有用。
+            if (EurekaTracker == null || DalamudApi.ClientState.TerritoryType != 827)
                 return;
 
-            var match = KillConfirmationRegex.Match(message.TextValue);
+            var text = message.TextValue;
+            if (!text.Contains("打倒", StringComparison.Ordinal))
+                return;
+
+            var match = KillConfirmationRegex.Match(text);
             if (!match.Success)
                 return;
 
@@ -128,6 +133,7 @@ namespace EurekaHelper.System
             else
             {
                 DalamudApi.Framework.Update -= OnUpdate;
+                EurekaTracker = null;
             }
         }
 

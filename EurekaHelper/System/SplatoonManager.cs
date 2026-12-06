@@ -106,6 +106,10 @@ namespace EurekaHelper.System
         // 每幀掃描重用的收集集合與快取（不跨幀保存任何物件包裝或原生指標，見 FrameScanCaches.cs）。
         private readonly HashSet<string> _scanAdapted = new();
         private readonly HashSet<string> _scanMutated = new();
+        // 仇恨元素只替這兩個集合裡的怪名建（建一個元素＝反射建 Splatoon 物件）：_scanVisible 每幀重收，
+        // 和 _visibleNames（上次畫的）不同就立刻重畫。
+        private readonly HashSet<string> _scanVisible = new();
+        private readonly HashSet<string> _visibleNames = new();
         private readonly MonsterNameCache _nameCache = new();
         private readonly StatusKindCache _statusKindCache = new();
         private static readonly TimeSpan MutationRedrawInterval = TimeSpan.FromSeconds(1);
@@ -138,6 +142,7 @@ namespace EurekaHelper.System
             Splatoon.RemoveDynamicElements(MutationLayerName);
             _adaptedNames = new();
             _mutatedNames = new();
+            _visibleNames.Clear();
 
             if (Utils.IsPlayerInEurekaZone(territoryId))
             {
@@ -177,6 +182,7 @@ namespace EurekaHelper.System
 
             _scanAdapted.Clear();
             _scanMutated.Clear();
+            _scanVisible.Clear();
 
             foreach (var obj in DalamudApi.ObjectTable)
             {
@@ -213,6 +219,7 @@ namespace EurekaHelper.System
                 // _aggroRanges.ContainsKey, so calling it for every visible monster every tick is safe and self-heals that case.
                 if (_seenMonsters.Add(name))
                     newNames = true;
+                _scanVisible.Add(name);
 
                 if (AutoClassify(name))
                     newlyClassified = true;
@@ -238,6 +245,13 @@ namespace EurekaHelper.System
             if (newNames)
                 SaveSeenMonsters();
 
+            var visibleChanged = !_scanVisible.SetEquals(_visibleNames);
+            if (visibleChanged)
+            {
+                _visibleNames.Clear();
+                _visibleNames.UnionWith(_scanVisible);
+            }
+
             // Batch the redraw: entering a zone can surface many new monsters within the same
             // tick, and calling Splatoon.RemoveDynamicElements + AddDynamicElements once per
             // monster (rather than once per tick) raced against itself - a later Remove could
@@ -250,7 +264,7 @@ namespace EurekaHelper.System
                 DrawForCurrentZone();
                 _nextForcedRedraw = DateTime.UtcNow + RedrawInterval;
             }
-            else if (DateTime.UtcNow >= _nextForcedRedraw)
+            else if (visibleChanged || DateTime.UtcNow >= _nextForcedRedraw)
             {
                 // Splatoon's onlyTargetable filter is only re-evaluated against the current dynamic element set, not against the
                 // live object table every render frame - a dead monster's circle would otherwise keep showing until something else
@@ -507,6 +521,9 @@ namespace EurekaHelper.System
             var elements = new List<Element>();
             foreach (var (bossName, ranges) in _aggroRanges)
             {
+                if (!_visibleNames.Contains(bossName))
+                    continue;
+
                 foreach (var range in ranges)
                 {
                     if (range.Radius <= 0f)
