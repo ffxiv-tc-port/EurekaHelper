@@ -592,7 +592,7 @@ namespace EurekaHelper.System
 
             try
             {
-                Splatoon.AddDynamicElements(LayerName, elements.ToArray(), -2); // -2 = no auto-expiry, we manage lifetime via territory change
+                Splatoon.AddDynamicElements(LayerName, elements.ToArray(), -2); // -2 = Splatoon 換區時自動銷毀；區內由本類別重送
             }
             catch (Exception ex)
             {
@@ -817,12 +817,11 @@ namespace EurekaHelper.System
 
     internal static class SplatoonCleanup
     {
-        // 卸載期 Splatoon 常比我們先走完，元素已隨它一起消失、沒有東西要清，
-        // 而 ECommons 的包裝會對每一次失敗的呼叫寫一行 Warning。
-        // 只在「框架正在卸載且確實已斷線」時降級，其餘時機照舊警告。
+        // Splatoon 斷線＝它已卸載（或還沒連上），我們的元素已隨它消失、沒有東西要清，
+        // 而 ECommons 的包裝會對每一次失敗的呼叫寫一行 Warning（更新插件時 Splatoon 常先卸載）。
         public static void RemoveElements(string layerName)
         {
-            if (DalamudApi.Framework.IsFrameworkUnloading && !Splatoon.IsConnected())
+            if (!Splatoon.IsConnected())
             {
                 DalamudApi.Log.Verbose($"Splatoon 已卸載，略過圖層 {layerName} 的清理");
                 return;

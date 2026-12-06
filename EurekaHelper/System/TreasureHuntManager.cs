@@ -819,7 +819,7 @@ namespace EurekaHelper.System
 
             try
             {
-                Splatoon.AddDynamicElements(LayerName, elements.ToArray(), -2); // -2 = 不自動過期，生命週期由本類別管理
+                Splatoon.AddDynamicElements(LayerName, elements.ToArray(), -2); // -2 = Splatoon 換區時自動銷毀；區內由本類別管理
             }
             catch (Exception ex)
             {

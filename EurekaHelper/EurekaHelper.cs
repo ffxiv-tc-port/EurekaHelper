@@ -321,7 +321,8 @@ namespace EurekaHelper;
         }
 
         // ECommonsMain.Init／Dispose 沒有計數、Dispose 是全域收尾（Splatoon.Reset／Shutdown）：
-        // 整個插件只 Init 一次（第一個用 Splatoon 的模組建構時）、只在 Dispose 最後收一次。只在框架執行緒呼叫。
+        // 整個插件只 Init 一次、只在 Dispose 最後收一次。第一次一定在插件建構子（載入執行緒，LoadSync=false；
+        // TreasureHuntManager 無條件建立），之後 UI 開關再建模組時這裡直接返回。
         private static bool _ecommonsInitialized;
 
         internal static void EnsureECommons()
