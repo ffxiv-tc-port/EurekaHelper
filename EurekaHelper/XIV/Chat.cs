@@ -22,6 +22,7 @@ SOFTWARE.
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
+using Dalamud.Memory;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
 namespace EurekaHelper.XIV;
@@ -47,7 +48,11 @@ public unsafe class Chat
     [Obsolete("Use safe message sending")]
     public static void SendMessageUnsafe(byte[] message)
     {
-        var mes = Utf8String.FromSequence(message);
+        // FromSequence 照 C 字串讀到結尾 0 為止、自己不鎖住陣列；鎖到它回傳（已複製進原生字串）為止。
+        var terminated = message.NullTerminate();
+        Utf8String* mes;
+        fixed (byte* p = terminated)
+            mes = Utf8String.FromSequence(p);
         // UIModule.Instance() 走 Framework，UI 尚未建立時回 null（CS 手寫實作逐字是
         // framework == null ? null : framework->GetUIModule()）。取不到就安靜不送，
         // 但剛配置的 Utf8String 仍然要釋放掉。
