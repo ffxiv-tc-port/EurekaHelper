@@ -208,5 +208,8 @@ namespace EurekaHelper
         public string Code = string.Empty;
         public string Password = string.Empty;
         public ushort ServerId;
+        // 使用者在區外手動加入（或建立）的：ServerId 是上次來訪的舊值，進區換實例時改記這次的 ID、不離開。
+        // 預設 false＝照舊（換實例就離開）；自動重新加入一律 false。
+        public bool JoinedOutsideZone;
     }
 }

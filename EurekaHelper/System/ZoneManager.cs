@@ -1,4 +1,5 @@
-﻿using Dalamud.Game.Gui.Dtr;
+﻿using Dalamud;
+using Dalamud.Game.Gui.Dtr;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
@@ -6,13 +7,14 @@ using Dalamud.Hooking;
 using Dalamud.Logging;
 using Dalamud.Memory;
 using Dalamud.Utility.Signatures;
+using Lumina.Excel.Sheets;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace EurekaHelper.System
 {
-    // This isn't used :(
+    // 進區 hook（伺服器 ID、換實例時的追蹤器處理）與資訊列那一格。
     public class ZoneManager
     {
         private delegate nint InitZoneDelegate(nint a1, int a2, nint a3);
@@ -138,34 +140,55 @@ namespace EurekaHelper.System
         [Signature("E8 ?? ?? ?? ?? 45 33 C0 48 8D ?? ?? 41 8B ?? E8 ?? ?? ?? ?? 48 8D ??", DetourName = nameof(InitZoneDetour), Fallibility = Fallibility.Fallible)]
         private readonly Hook<InitZoneDelegate> InitZoneHook = null;
 
+        // 讀 a3 一律走 SafeMemory（讀不到回 false、不擲）；讀到的區 ID 必須是 TerritoryType 表裡的列，
+        // 連續 MaxImplausibleEntries 次不是就視為特徵碼對到別的函式、本體停用（原函式照常呼叫）。
+        // 刻意不在這裡比對 ClientState.TerritoryType：它和 TerritoryChanged 的先後沒有保證。
+        private const int MaxImplausibleEntries = 3;
+        private int _implausibleEntries;
+        private volatile bool _detourBodyDisabled;
+
+        private bool TryReadZoneEntry(nint a3, out ushort serverId, out ushort zoneId)
+        {
+            serverId = 0;
+            zoneId = 0;
+            if (a3 == 0 || !SafeMemory.Read(a3, out uint packed))
+                return false;
+
+            serverId = (ushort)packed;
+            zoneId = (ushort)(packed >> 16);
+            return DalamudApi.DataManager.GetExcelSheet<TerritoryType>().HasRow(zoneId);
+        }
+
+        private void NoteImplausibleEntry(nint a3)
+        {
+            if (++_implausibleEntries < MaxImplausibleEntries)
+                return;
+
+            _detourBodyDisabled = true;
+            DalamudApi.Log.Information($"[ZoneManager] 進區 hook 連續 {MaxImplausibleEntries} 次讀不到合理的區 ID（最後一次參數位址 0x{a3:X}）：特徵碼可能對到別的函式，伺服器 ID 顯示與「進區自動開追蹤器」停用到下次載入");
+            var token = _disposeCts.Token;
+            _ = DalamudApi.Framework.Run(() =>
+            {
+                if (!token.IsCancellationRequested)
+                    InitZoneHook?.Disable();
+            }, token);
+        }
+
         private nint InitZoneDetour(nint a1, int a2, nint a3)
         {
             try
             {
-                ushort serverId = MemoryHelper.Read<ushort>(a3);
-                ushort zoneId = MemoryHelper.Read<ushort>(a3 + 2);
-                var zoneName = Utils.GetZoneName(zoneId);
-
-                if (zoneName != null)
+                if (!_detourBodyDisabled)
                 {
-                    if (EurekaHelper.Config.DisplayServerId)
-                        EurekaHelper.PrintMessage(Loc.Format("{0} Server ID: {1}", zoneName, serverId));
-
-                    if (EurekaHelper.Config.DisplayServerIdInServerInfo)
-                        SetDtrServerId(serverId, zoneName);
-
-                    HandleZoneEntry(Utils.GetIndexOfZone(zoneId), serverId);
-                }
-                else
-                {
-                    // 離開優雷卡：保留圖示，說明改為「沒有伺服器 ID」（不隱藏整格）。
-                    if (EurekaHelper.Config.DisplayServerIdInServerInfo)
-                        SetDtrOutsideEureka();
-                    else if (_dtrBarEntry != null)
-                        _dtrBarEntry.Shown = false;
-
-                    CurrentZoneIndex = 0;
-                    CurrentServerId = 0;
+                    if (TryReadZoneEntry(a3, out var serverId, out var zoneId))
+                    {
+                        _implausibleEntries = 0;
+                        OnZoneEntry(serverId, zoneId);
+                    }
+                    else
+                    {
+                        NoteImplausibleEntry(a3);
+                    }
                 }
             }
             catch (Exception ex)
@@ -179,6 +202,33 @@ namespace EurekaHelper.System
             // 結果是一進優雷卡就壞掉。回傳值本身無害（呼叫端丟棄 RAX），
             // 傷害純粹來自跳過副作用。
             return InitZoneHook.OriginalDisposeSafe(a1, a2, a3);
+        }
+
+        private void OnZoneEntry(ushort serverId, ushort zoneId)
+        {
+            var zoneName = Utils.GetZoneName(zoneId);
+
+            if (zoneName != null)
+            {
+                if (EurekaHelper.Config.DisplayServerId)
+                    EurekaHelper.PrintMessage(Loc.Format("{0} Server ID: {1}", zoneName, serverId));
+
+                if (EurekaHelper.Config.DisplayServerIdInServerInfo)
+                    SetDtrServerId(serverId, zoneName);
+
+                HandleZoneEntry(Utils.GetIndexOfZone(zoneId), serverId);
+            }
+            else
+            {
+                // 離開優雷卡：保留圖示，說明改為「沒有伺服器 ID」（不隱藏整格）。
+                if (EurekaHelper.Config.DisplayServerIdInServerInfo)
+                    SetDtrOutsideEureka();
+                else if (_dtrBarEntry != null)
+                    _dtrBarEntry.Shown = false;
+
+                CurrentZoneIndex = 0;
+                CurrentServerId = 0;
+            }
         }
 
         // Leaving a zone never touches its tracker connection. On entering a zone, the connection is rebuilt only if the
@@ -212,6 +262,9 @@ namespace EurekaHelper.System
                     return;
                 }
 
+                if (TryAdoptOutsideJoin(zoneIndex, lastServerId, serverId))
+                    return;
+
                 var oldConnection = EurekaHelper.Plugin.PluginWindow.GetConnection(zoneIndex);
                 if (oldConnection.IsConnected())
                 {
@@ -242,6 +295,24 @@ namespace EurekaHelper.System
                 if (!connection.IsConnected())
                     EurekaHelper.RunInBackground("進區自動建立追蹤器", () => EurekaHelper.Plugin.PluginWindow.CreateTracker(zoneIndex, true));
             }
+        }
+
+        // 換實例時：該區連著的是使用者在區外剛加入的追蹤器（記憶裡標了 JoinedOutsideZone、ServerId 仍是上次來訪的值）
+        // ＝那是為這次要進的實例加的，保留並改記這次的 ID。存檔由 HandleZoneEntry 已排的那次一起帶。
+        private static bool TryAdoptOutsideJoin(int zoneIndex, ushort lastServerId, ushort serverId)
+        {
+            var connection = Windows.PluginWindow.PeekConnection(zoneIndex);
+            if (connection == null || !connection.IsConnected())
+                return false;
+
+            if (!EurekaHelper.Config.TrackerMemory.TryGetValue(zoneIndex, out var memory) || !memory.JoinedOutsideZone ||
+                memory.ServerId != lastServerId || memory.Code != connection.GetTrackerId())
+                return false;
+
+            memory.ServerId = serverId;
+            memory.JoinedOutsideZone = false;
+            DalamudApi.Log.Information($"[ZoneManager] 換到不同的副本（伺服器 ID {lastServerId} → {serverId}）：區域 {zoneIndex} 的追蹤器 {memory.Code} 是在區外剛加入的，保留並改記這次的伺服器 ID");
+            return true;
         }
 
         // 進區 hook 裡不同步寫檔（會卡住進區那一幀）：排到下一幀在框架執行緒存。卸載前沒跑到就不存，

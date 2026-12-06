@@ -71,7 +71,7 @@ namespace EurekaHelper.Windows
             if (previous != null && !ReferenceEquals(previous, connection))
                 previous.Dispose();
 
-            Remember(zoneIndex, connection);
+            Remember(zoneIndex, connection, manual: true);
         }
 
         // 只在該區放的仍是 expected、而且它沒連著時才換上 connection；換不了就把 connection 收掉。
@@ -94,7 +94,7 @@ namespace EurekaHelper.Windows
             if (expected != null && !ReferenceEquals(expected, connection))
                 expected.Dispose();
 
-            Remember(zoneIndex, connection);
+            Remember(zoneIndex, connection, manual: false);
             return true;
         }
 
@@ -109,7 +109,7 @@ namespace EurekaHelper.Windows
             return true;
         }
 
-        private void Remember(int zoneIndex, EurekaConnectionManager connection)
+        private void Remember(int zoneIndex, EurekaConnectionManager connection, bool manual)
         {
             if (connection == null || !connection.IsConnected())
                 return;
@@ -119,6 +119,7 @@ namespace EurekaHelper.Windows
                 Code = connection.GetTrackerId(),
                 Password = connection.CanModify() ? connection.GetTrackerPassword() : string.Empty,
                 ServerId = ZoneManager.GetLastServerId(zoneIndex),
+                JoinedOutsideZone = manual && ZoneManager.CurrentZoneIndex != zoneIndex,
             };
             Plugin.ZoneManager.QueueRememberTracker(zoneIndex, connection, entry);
         }
