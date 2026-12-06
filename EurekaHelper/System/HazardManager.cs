@@ -69,6 +69,11 @@ namespace EurekaHelper.System
         // 不跨幀保存任何原生指標。
         private List<(uint DataId, Vector3 Position)> _visibleNow = new();
 
+        // TimesSeen＝來訪次數：同一次來訪（同區同樓層、換區或換樓層前）每個點只加一次。
+        // 只增加既有點的次數不觸發存檔，留到離開時存一次。
+        private readonly HashSet<HazardSighting> _countedThisVisit = new(ReferenceEqualityComparer.Instance);
+        private bool _visitCountsDirty;
+
         public HazardManager()
         {
             _dataPath = Path.Combine(DalamudApi.PluginInterface.GetPluginConfigDirectory(), "Hazards.json");
@@ -83,6 +88,7 @@ namespace EurekaHelper.System
 
         private void OnTerritoryChanged(ushort territoryId)
         {
+            EndVisit();
             _visibleNow = new();
             Splatoon.RemoveDynamicElements(LayerName);
             _nextScan = DateTime.MinValue;
@@ -93,9 +99,20 @@ namespace EurekaHelper.System
         // 上一層的點一路帶著跑。
         private void OnMapIdChanged(uint mapId)
         {
+            EndVisit();
             _visibleNow = new();
             Splatoon.RemoveDynamicElements(LayerName);
             _nextScan = DateTime.MinValue;
+        }
+
+        private void EndVisit()
+        {
+            _countedThisVisit.Clear();
+            if (!_visitCountsDirty)
+                return;
+
+            _visitCountsDirty = false;
+            Save();
         }
 
         private void OnFrameworkUpdate(IFramework framework)
@@ -225,11 +242,15 @@ namespace EurekaHelper.System
                     continue;
 
                 existing.LastSeen = DateTime.Now;
-                existing.TimesSeen++;
+                if (_countedThisVisit.Add(existing))
+                {
+                    existing.TimesSeen++;
+                    _visitCountsDirty = true;
+                }
                 return false; // 已經有這個點了，只更新統計，不算「新資料」（避免每次掃描都存檔）
             }
 
-            _data.Sightings.Add(new HazardSighting
+            var sighting = new HazardSighting
             {
                 TerritoryId = territoryId,
                 MapId = mapId,
@@ -238,7 +259,9 @@ namespace EurekaHelper.System
                 FirstSeen = DateTime.Now,
                 LastSeen = DateTime.Now,
                 TimesSeen = 1,
-            });
+            };
+            _data.Sightings.Add(sighting);
+            _countedThisVisit.Add(sighting);
 
             DalamudApi.Log.Information(
                 $"[HazardManager] 記錄新點位：DataId={dataId} territory={territoryId} map={mapId} 座標=({position.X:0.0}, {position.Y:0.0}, {position.Z:0.0})");
