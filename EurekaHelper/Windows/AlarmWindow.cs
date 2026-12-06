@@ -248,9 +248,15 @@ namespace EurekaHelper.Windows
 
 
                     ImGui.TableNextColumn();
-                    var (start, end) = AlarmManager.GetUptime(alarm);
+                    var uptime = AlarmManager.GetUptime(alarm);
+                    var (start, end) = uptime.GetValueOrDefault();
                     var now = DateTime.Now.AddMinutes(alarm.MinutesOffset);
-                    if (start > now)
+                    if (uptime is null)
+                    {
+                        Utils.RightAlignTextInColumn("?", ImGuiColors.DalamudGrey);
+                        Utils.SetTooltip(Loc.Text("This weather never occurs in this zone"));
+                    }
+                    else if (start > now)
                     {
                         var diff = start - now;
                         Utils.RightAlignTextInColumn($"{(diff.ToString(diff.Hours > 0 ? "hh'h 'mm'm 'ss's'" : "mm'm 'ss's'"))}");
@@ -324,6 +330,7 @@ namespace EurekaHelper.Windows
                             TimeType = alarm.TimeType;
                             WeatherType = alarm.Weather;
                             ChatSoundEffect = alarm.ChatSoundEffect;
+                            SoundEffect = alarm.SoundEffect;
                             AlarmZone = alarm.ZoneId != 0 ? alarm.ZoneId : (ushort)732;
                             MinutesBefore = alarm.MinutesOffset;
 
@@ -459,6 +466,7 @@ namespace EurekaHelper.Windows
 
             alarm.Name = alarmName;
             alarm.ChatSoundEffect = alarmSoundEffect;
+            alarm.SoundEffect = SoundEffect;
             EurekaHelper.Config.Save();
 
             // Check if values are updated

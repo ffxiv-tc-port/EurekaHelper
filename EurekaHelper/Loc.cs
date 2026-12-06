@@ -1014,6 +1014,7 @@ internal static class Loc
 		["Alarm Configurations / Edit"] = "鬧鐘設定 / 編輯",
 		["Alarm Information"] = "鬧鐘資訊",
 		["Triggered"] = "已觸發",
+		["This weather never occurs in this zone"] = "這個天氣不在該區的天氣表裡，不會出現",
 		["Uptime"] = "持續時間",
 		["Start:"] = "開始：",
 		["End:"] = "結束：",

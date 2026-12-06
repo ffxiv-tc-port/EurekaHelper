@@ -47,7 +47,12 @@ namespace EurekaHelper.System
             if (dateTime >= dt)
                 return;
 
-            var uptime = GetUptime(alarm);
+            if (GetUptime(alarm) is not { } uptime)
+            {
+                DropUnreachableAlarm(alarm);
+                return;
+            }
+
             alarm.Announce(uptime);
             SoundManager.PlayAlarmSoundEffect(alarm);
 
@@ -55,7 +60,13 @@ namespace EurekaHelper.System
             var newStart = DateTime.MinValue;
             while (newStart <= dt)
             {
-                newUptime = GetUptime(alarm, newUptime.End + TimeSpan.FromMinutes(1));
+                if (GetUptime(alarm, newUptime.End + TimeSpan.FromMinutes(1)) is not { } next)
+                {
+                    DropUnreachableAlarm(alarm);
+                    return;
+                }
+
+                newUptime = next;
                 newStart = newUptime.Start.AddMinutes(-alarm.MinutesOffset);
             }
 
@@ -156,11 +167,26 @@ namespace EurekaHelper.System
             if (ActiveAlarms.Exists(x => x.Item1.ID == alarm.ID))
                 return;
 
-            var (Start, End) = GetUptime(alarm);
-            var startTime = Start.AddMinutes(-alarm.MinutesOffset);
+            if (GetUptime(alarm) is not { } uptime)
+            {
+                LogUnreachableAlarm(alarm);
+                return;
+            }
+
+            var startTime = uptime.Start.AddMinutes(-alarm.MinutesOffset);
             ActiveAlarms.Add((alarm, startTime));
             Dirty = true;
         }
+
+        // 設定檔不動（鬧鐘照樣留著、照樣顯示啟用），只是不排進待響清單。
+        private void DropUnreachableAlarm(EurekaAlarm alarm)
+        {
+            ActiveAlarms.RemoveAll(x => x.Item1.ID == alarm.ID);
+            LogUnreachableAlarm(alarm);
+        }
+
+        private static void LogUnreachableAlarm(EurekaAlarm alarm) =>
+            DalamudApi.Log.Information($"[AlarmManager] 鬧鐘 {alarm.ID}（區 {alarm.ZoneId}、天氣 {alarm.Weather}）往後 {EorzeaWeather.MaxForecastSearch.TotalDays:0} 天都不會出現這個天氣（不在該區天氣表）：不排進待響清單");
 
         private void RemoveActiveAlarm(EurekaAlarm alarm)
         {
@@ -170,10 +196,11 @@ namespace EurekaHelper.System
             ActiveAlarms.RemoveAll(x => x.Item1.ID == alarm.ID);
         }
 
-        public static (DateTime Start, DateTime End) GetUptime(EurekaAlarm alarm)
+        // null＝天氣型鬧鐘的天氣在這一區等不到（見 EorzeaWeather.MaxForecastSearch）。
+        public static (DateTime Start, DateTime End)? GetUptime(EurekaAlarm alarm)
             => GetUptime(alarm, DateTime.Now);
 
-        public static (DateTime Start, DateTime End) GetUptime(EurekaAlarm alarm, DateTime start)
+        public static (DateTime Start, DateTime End)? GetUptime(EurekaAlarm alarm, DateTime start)
         {
             if (alarm.Type == AlarmType.Time)
             {
