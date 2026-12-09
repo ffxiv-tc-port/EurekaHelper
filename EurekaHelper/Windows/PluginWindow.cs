@@ -16,6 +16,7 @@ using EurekaHelper.XIV.Zones;
 using Lumina.Excel.Sheets;
 using System.Text;
 using System.Threading;
+using TcUiKit;
 
 namespace EurekaHelper.Windows
 {
@@ -1251,7 +1252,8 @@ namespace EurekaHelper.Windows
 
                     ImGui.PushStyleVar(ImGuiStyleVar.PopupBorderSize, 1f);
                     ImGui.PushStyleColor(ImGuiCol.Border, ImGui.GetColorU32(ImGuiCol.TabActive));
-                    Utils.SetTooltip(Loc.Format("Popped on {0} local time", fate.GetPoppedTime()));
+                    if (TcUi.Hovered())
+                        TcUi.Tooltip(Loc.Format("Popped on {0} local time", fate.GetPoppedTime()));
                     ImGui.PopStyleVar();
                     ImGui.PopStyleColor();
 
@@ -1626,8 +1628,10 @@ namespace EurekaHelper.Windows
         {
             var manager = Plugin.TreasureHuntManager;
 
-            ImGui.TextWrapped(Loc.Text("Collects the direction hints from using a Lucky Carrot after the Fortune's Rabbit event, and estimates the treasure's location. The estimated range is drawn in-game via Splatoon."));
-            ImGui.Spacing();
+            ImGui.AlignTextToFramePadding();
+            if (TcUi.InfoMarker(sameLine: false))
+                TcUi.Tooltip(Loc.Text("Collects the direction hints from using a Lucky Carrot after the Fortune's Rabbit event, and estimates the treasure's location. The estimated range is drawn in-game via Splatoon."));
+            ImGui.SameLine();
 
             if (ImGui.Button(Loc.Text("Clear")))
                 manager.Clear();
@@ -1875,7 +1879,7 @@ namespace EurekaHelper.Windows
                     ImGui.Text(countText);
 
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip(PotCandidatePoolTooltip(manager));
+                    TcUi.Tooltip(PotCandidatePoolTooltip(manager));
             }
 
             ImGui.Text(Loc.Text("Flag target:"));
@@ -1942,9 +1946,14 @@ namespace EurekaHelper.Windows
                 return;
             }
 
-            ImGui.TextWrapped(Loc.Text("Marks hidden traps and portals in Eureka / the Baldesion Arsenal in two states: \"possible\" (found here on an earlier visit, not visible right now) and \"confirmed\" (visible right now)."));
-            ImGui.TextWrapped(Loc.Text("This ships with NO built-in locations. Hidden objects have no name in the game's own data, so there is no offline table that says which object is a trap - you classify what you run into below, and only classified objects start accumulating positions."));
-            ImGui.Spacing();
+            if (TcUi.InfoMarker(sameLine: false))
+            {
+                using var tip = TcUi.BeginTooltip();
+                ImGui.TextUnformatted(Loc.Text("Marks hidden traps and portals in Eureka / the Baldesion Arsenal in two states: \"possible\" (found here on an earlier visit, not visible right now) and \"confirmed\" (visible right now)."));
+                ImGui.Spacing();
+                ImGui.TextUnformatted(Loc.Text("This ships with NO built-in locations. Hidden objects have no name in the game's own data, so there is no offline table that says which object is a trap - you classify what you run into below, and only classified objects start accumulating positions."));
+            }
+            ImGui.SameLine();
 
             if (manager.IsSplatoonReady)
             {
@@ -1989,8 +1998,6 @@ namespace EurekaHelper.Windows
 
             if (ImGui.CollapsingHeader(Loc.Text("Discovered objects (classify here)"), ImGuiTreeNodeFlags.DefaultOpen))
             {
-                ImGui.TextWrapped(Loc.Text("Every event object seen in Eureka this session, one row per Data ID. Set the ones that turned out to be traps or portals; everything else can stay unclassified."));
-
                 var catalogue = manager.GetCatalogue().OrderBy(x => x.Key).ToList();
                 if (catalogue.Count == 0)
                 {
@@ -2047,6 +2054,8 @@ namespace EurekaHelper.Windows
                 if (ImGui.Button(Loc.Text("Clear discovered list")))
                     manager.ClearCatalogue();
                 Utils.SetTooltip(Loc.Text("Only clears the discovery list; your classifications and recorded positions are kept."));
+                if (TcUi.InfoMarker())
+                    TcUi.Tooltip(Loc.Text("Every event object seen in Eureka this session, one row per Data ID. Set the ones that turned out to be traps or portals; everything else can stay unclassified."));
             }
 
             ImGui.Separator();
@@ -2099,9 +2108,10 @@ namespace EurekaHelper.Windows
 
                         ImGui.TableNextColumn();
                         ImGui.Text(sighting.TimesSeen.ToString());
-                        Utils.SetTooltip(Loc.Format("First seen {0}, last seen {1}",
-                            sighting.FirstSeen.ToString("yyyy-MM-dd HH:mm"),
-                            sighting.LastSeen.ToString("yyyy-MM-dd HH:mm")));
+                        if (TcUi.Hovered())
+                            TcUi.Tooltip(Loc.Format("First seen {0}, last seen {1}",
+                                sighting.FirstSeen.ToString("yyyy-MM-dd HH:mm"),
+                                sighting.LastSeen.ToString("yyyy-MM-dd HH:mm")));
 
                         ImGui.TableNextColumn();
                         if (ImGui.Button($"{Loc.Text("Delete")}##HazardSighting{i}"))
@@ -2376,16 +2386,23 @@ namespace EurekaHelper.Windows
             ImGui.Separator();
 
             ImGui.TextColored(RedColorText, Loc.Text("** DISCLAIMER, READ THIS **"));
-            ImGui.TextWrapped(
-                Loc.Text("This option will display the current server ID of the instance in chat each time you instance into a Eureka zone. " +
-                "This might help you identify unique instances. However, there are a few things you should note." +
-                "\n\nFirst of all, this method is definitely not the best way to uniquely identify Eureka zones." +
-                "\n\nSecondly, according to sources and self-testing, the server ID may get reused for the new instance after the old instance gets locked." +
-                "\n\nExamples:\nIf you enter a Pagos zone with server ID (60) and you rejoin to another Pagos zone with server ID (61), it would have meant that you've just joined another instance." +
-                "\nIf a zone in Pyros with server ID (59) gets locked, on very rare occasions, the new Pyros instance might get the same server ID (59) as well." +
-                "\n\nThirdly, from what I know and have read (but have been unable to test), these server IDs are unique to people in the same world as you. " +
-                "This means that another person in another world will get a different server ID than what you have." +
-                "\n\nAfter reading all this information, I hope that you will use it only for your own good. And I will not be entertaining any feedback mentioning that the server ID is \"incorrect\"."));
+            ImGui.SameLine();
+            if (ImGui.SmallButton(Loc.Text("Help")))
+                ImGui.OpenPopup("ServerIdDisclaimerHelp");
+            using (var help = TcUi.BeginHelpWindow("ServerIdDisclaimerHelp", Loc.Text("Close help")))
+            {
+                if (help.Open)
+                    ImGui.TextWrapped(
+                        Loc.Text("This option will display the current server ID of the instance in chat each time you instance into a Eureka zone. " +
+                        "This might help you identify unique instances. However, there are a few things you should note." +
+                        "\n\nFirst of all, this method is definitely not the best way to uniquely identify Eureka zones." +
+                        "\n\nSecondly, according to sources and self-testing, the server ID may get reused for the new instance after the old instance gets locked." +
+                        "\n\nExamples:\nIf you enter a Pagos zone with server ID (60) and you rejoin to another Pagos zone with server ID (61), it would have meant that you've just joined another instance." +
+                        "\nIf a zone in Pyros with server ID (59) gets locked, on very rare occasions, the new Pyros instance might get the same server ID (59) as well." +
+                        "\n\nThirdly, from what I know and have read (but have been unable to test), these server IDs are unique to people in the same world as you. " +
+                        "This means that another person in another world will get a different server ID than what you have." +
+                        "\n\nAfter reading all this information, I hope that you will use it only for your own good. And I will not be entertaining any feedback mentioning that the server ID is \"incorrect\"."));
+            }
 
             if (save)
                 EurekaHelper.Config.Save();
@@ -2425,13 +2442,20 @@ namespace EurekaHelper.Windows
             ImGui.Dummy(new Vector2(0.0f, 10.0f));
 
             ImGui.TextColored(ImGuiColors.ParsedPurple, Loc.Text("Commands"));
-            ImGui.Indent();
-            ImGui.Text(Loc.Text("/eurekahelper | /eh | /ehelper -> Opens / Closes the configuration window"));
-            ImGui.Text(Loc.Text("/etrackers -> Attempts to get a tracker for the current instance in the same datacenter."));
-            ImGui.Text(Loc.Text("/erelic -> Opens / Closes the Eureka Relic helper window"));
-            ImGui.Text(Loc.Text("/ealarms -> Opens / Closes the Eureka Alarms window"));
-            ImGui.Text(Loc.Text("/arisu -> Display next weather for Crab, Cassie & Skoll"));
-            ImGui.Unindent();
+            ImGui.SameLine();
+            if (ImGui.SmallButton(Loc.Text("Help")))
+                ImGui.OpenPopup("CommandsHelp");
+            using (var help = TcUi.BeginHelpWindow("CommandsHelp", Loc.Text("Close help")))
+            {
+                if (help.Open)
+                {
+                    TcUi.Bullet(Loc.Text("/eurekahelper | /eh | /ehelper -> Opens / Closes the configuration window"));
+                    TcUi.Bullet(Loc.Text("/etrackers -> Attempts to get a tracker for the current instance in the same datacenter."));
+                    TcUi.Bullet(Loc.Text("/erelic -> Opens / Closes the Eureka Relic helper window"));
+                    TcUi.Bullet(Loc.Text("/ealarms -> Opens / Closes the Eureka Alarms window"));
+                    TcUi.Bullet(Loc.Text("/arisu -> Display next weather for Crab, Cassie & Skoll"));
+                }
+            }
             ImGui.Dummy(new Vector2(0.0f, 10.0f));
 
             ImGui.TextColored(new Vector4(1.0f, 0.0f, 0.5f, 1.0f), Loc.Text("Credits:"));
@@ -2444,7 +2468,8 @@ namespace EurekaHelper.Windows
 
         private void DrawDebugTab()
         {
-            ImGui.TextWrapped(Loc.Text("Lock a target in-game, tune the shape/radius/color below, and it'll draw live via Splatoon (if connected) so you can compare against the actual aggro range. Hit \"Add to AggroRanges.json\" once it matches."));
+            if (TcUi.InfoMarker(sameLine: false))
+                TcUi.Tooltip(Loc.Text("Lock a target in-game, tune the shape/radius/color below, and it'll draw live via Splatoon (if connected) so you can compare against the actual aggro range. Hit \"Add to AggroRanges.json\" once it matches."));
             ImGui.Separator();
 
             var splatoonManager = EurekaHelper.Plugin.SplatoonManager;
@@ -2456,10 +2481,10 @@ namespace EurekaHelper.Windows
 
             if (ImGui.CollapsingHeader(Loc.Text("Seen Monsters")))
             {
-                ImGui.TextWrapped(Loc.Text("Every mob name encountered in Eureka this session. Names matching a known pattern (e.g. \"Sprite\" -> Magic, undead names -> Blood) get auto-registered with radius 0 - lock them and measure when you get the chance. Everything else defaults to Visual and isn't tracked here individually."));
-
                 var seenMonsters = splatoonManager.GetSeenMonsters().OrderBy(x => x).ToList();
                 ImGui.Text(Loc.Format("{0} unique names seen.", seenMonsters.Count));
+                if (TcUi.InfoMarker())
+                    TcUi.Tooltip(Loc.Text("Every mob name encountered in Eureka this session. Names matching a known pattern (e.g. \"Sprite\" -> Magic, undead names -> Blood) get auto-registered with radius 0 - lock them and measure when you get the chance. Everything else defaults to Visual and isn't tracked here individually."));
 
                 var (totalObjects, battleNpcs, enemyKind, aliveEnemies) = splatoonManager.GetLastScanCounts();
                 ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f),

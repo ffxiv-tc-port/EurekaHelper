@@ -18,6 +18,7 @@ using EurekaHelper.System;
 using EurekaHelper.XIV;
 using EurekaHelper.XIV.Zones;
 using Lumina.Excel.Sheets;
+using TcUiKit;
 
 namespace EurekaHelper
 {
@@ -301,10 +302,11 @@ namespace EurekaHelper
             ImGui.GetWindowDrawList().AddLine(min, max, color, 1.0f);
         }
 
+        // 依字級換行、停用中也看得到（ImGui.SetTooltip 不換行，長說明會拉成一整條）。
         public static void SetTooltip(string message)
         {
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(message);
+            if (TcUi.Hovered())
+                TcUi.Tooltip(message);
         }
 
         public static void CenterText(string text)

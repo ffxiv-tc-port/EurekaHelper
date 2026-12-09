@@ -1369,7 +1369,10 @@ internal static class Loc
 		["Penthesilea"] = "彭忒西勒亞",
 		["Val Bloodglider"] = "瓦爾血飛蛾",
 		["Ovni"] = "未確認飛行物體",
-		["Tristitia"] = "傷悲光靈魟"
+		["Tristitia"] = "傷悲光靈魟",
+		["Help"] = "說明",
+		["Close help"] = "關閉說明",
+		["Elemental not in the plugin database. To report it, send the next line to the developer (contact info in the \"About\" tab); opt out in the \"Elementals\" tab."] = "發現插件資料庫中尚未記錄的聖靈。要回報請把下一行傳給開發者（聯絡資訊在「關於」分頁）；不想回報可在「聖靈」分頁取消勾選「回報位置資料」。"
 	};
 
 	public static string Text(string key)

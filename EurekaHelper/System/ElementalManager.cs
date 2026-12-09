@@ -75,9 +75,7 @@ namespace EurekaHelper.System
                     var knownLocations = GetKnownLocations(DalamudApi.ClientState.TerritoryType);
                     if (!knownLocations.Any(x => Utils.IsWithinMinimumDistance(x, eurekaElemental.RawPosition, 15.0f)))
                     {
-                        EurekaHelper.PrintMessage(Loc.Text("Elemental found that is not in the plugin database."));
-                        EurekaHelper.PrintMessage(Loc.Text("Please send the following information to the developer on GitHub or Discord DM. You can find the contact information in the \"About\" tab."));
-                        EurekaHelper.PrintMessage(Loc.Text("You can also opt-out of crowdsourcing for Elemental positions in the \"Elementals\" tab."));
+                        EurekaHelper.PrintMessage(Loc.Text("Elemental not in the plugin database. To report it, send the next line to the developer (contact info in the \"About\" tab); opt out in the \"Elementals\" tab."));
                         EurekaHelper.PrintMessage($"Send -> T: {DalamudApi.ClientState.TerritoryType} X: {eurekaElemental.RawPosition.X} Y: {eurekaElemental.RawPosition.Y} Z: {eurekaElemental.RawPosition.Z}");
                     }
                 }
