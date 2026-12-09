@@ -2369,9 +2369,9 @@ namespace EurekaHelper.Windows
         {
             var save = false;
 
-            ImGui.TextColored(RedColorText, "** DISCLAIMER, READ THIS **");
+            ImGui.TextColored(RedColorText, Loc.Text("** DISCLAIMER, READ THIS **"));
             ImGui.TextWrapped(
-                "This feature is currently sunset. I do not have the time to investigate this feature again and in the interest of keeping the plugin operation, I will disable this for the foreseeable future. There are other plugins that implement this feature, please use those instead.");
+                Loc.Text("This feature is currently sunset. I do not have the time to investigate this feature again and in the interest of keeping the plugin operation, I will disable this for the foreseeable future. There are other plugins that implement this feature, please use those instead."));
             ImGui.Separator();
             ImGui.Columns(2);
 
