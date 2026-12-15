@@ -26,18 +26,18 @@ namespace EurekaHelper.XIV
         {
             return weather switch
             {
-                EurekaWeather.Gales => "Gales",
-                EurekaWeather.Showers => "Showers",
-                EurekaWeather.FairSkies => "Fair Skies",
-                EurekaWeather.Snow => "Snow",
-                EurekaWeather.HeatWaves => "Heat Waves",
-                EurekaWeather.Thunder => "Thunder",
-                EurekaWeather.Blizzards => "Blizzards",
-                EurekaWeather.Fog => "Fog",
-                EurekaWeather.UmbralWind => "Umbral Wind",
-                EurekaWeather.Thunderstorms => "Thunderstorms",
-                EurekaWeather.Gloom => "Gloom",
-                _ => "None",
+                EurekaWeather.Gales => Loc.Text("Gales"),
+                EurekaWeather.Showers => Loc.Text("Showers"),
+                EurekaWeather.FairSkies => Loc.Text("Fair Skies"),
+                EurekaWeather.Snow => Loc.Text("Snow"),
+                EurekaWeather.HeatWaves => Loc.Text("Heat Waves"),
+                EurekaWeather.Thunder => Loc.Text("Thunder"),
+                EurekaWeather.Blizzards => Loc.Text("Blizzards"),
+                EurekaWeather.Fog => Loc.Text("Fog"),
+                EurekaWeather.UmbralWind => Loc.Text("Umbral Wind"),
+                EurekaWeather.Thunderstorms => Loc.Text("Thunderstorms"),
+                EurekaWeather.Gloom => Loc.Text("Gloom"),
+                _ => Loc.Text("None"),
             };
         }
     }
@@ -97,13 +97,17 @@ namespace EurekaHelper.XIV
         public static List<DateTime> GetCountWeatherForecasts(EurekaWeather targetWeather, int count, (int, EurekaWeather)[] weathers)
             => GetCountWeatherForecasts(targetWeather, count, weathers, DateTime.Now);
 
+        // 天氣不在該區天氣表（手改設定或舊資料）時永遠等不到；往後最多找這麼遠，找不到就少回幾筆（可能是 0 筆）。
+        public static readonly TimeSpan MaxForecastSearch = TimeSpan.FromDays(30);
+
         public static List<DateTime> GetCountWeatherForecasts(EurekaWeather targetWeather, int count, (int, EurekaWeather)[] weathers, DateTime start)
         {
             var timeNow = EorzeaTime.GetNearestEarthInterval(start);
+            var limit = timeNow + MaxForecastSearch;
             int counter = 0;
 
             List<DateTime> result = new();
-            do
+            while (counter < count && timeNow < limit)
             {
                 int chance = CalculateTarget(timeNow);
                 EurekaWeather weather = Forecast(weathers, chance);
@@ -116,14 +120,18 @@ namespace EurekaHelper.XIV
 
                 timeNow += TimeSpan.FromMilliseconds(EorzeaTime.EIGHT_HOURS);
             }
-            while (counter < count);
 
             return result;
         }
 
-        public static (DateTime Start, DateTime End) GetWeatherUptime(EurekaWeather targetWeather, (int, EurekaWeather)[] weathers, DateTime start)
+        // null＝MaxForecastSearch 內不會出現這個天氣。
+        public static (DateTime Start, DateTime End)? GetWeatherUptime(EurekaWeather targetWeather, (int, EurekaWeather)[] weathers, DateTime start)
         {
-            var timeStart = GetCountWeatherForecasts(targetWeather, 1, weathers, start)[0];
+            var forecasts = GetCountWeatherForecasts(targetWeather, 1, weathers, start);
+            if (forecasts.Count == 0)
+                return null;
+
+            var timeStart = forecasts[0];
             var timeEnd = timeStart + TimeSpan.FromMilliseconds(EorzeaTime.EIGHT_HOURS);
 
             return (timeStart, timeEnd);

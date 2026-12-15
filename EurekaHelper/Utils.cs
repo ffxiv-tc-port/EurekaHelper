@@ -18,6 +18,7 @@ using EurekaHelper.System;
 using EurekaHelper.XIV;
 using EurekaHelper.XIV.Zones;
 using Lumina.Excel.Sheets;
+using TcUiKit;
 
 namespace EurekaHelper
 {
@@ -66,6 +67,48 @@ namespace EurekaHelper
         public static bool IsPlayerInEurekaZone(ushort territoryId) => Constants.EurekaZones.Contains(territoryId);
 
         public static bool IsBunnyFate(ushort fateId) => Constants.BunnyFates.Contains(fateId);
+
+        // 玩家打的字會出現的頻道（含自己的悄悄話與 /echo）：靠系統訊息文字觸發的處理器一律不收。
+        // 用排除法不用白名單：台服系統訊息實際走哪個頻道沒驗過。低 7 位元是頻道，高位是來源／對象種類。
+        public static bool IsPlayerChatChannel(XivChatType type)
+        {
+            switch ((XivChatType)((int)type & 0x7F))
+            {
+                case XivChatType.Say:
+                case XivChatType.Shout:
+                case XivChatType.Yell:
+                case XivChatType.TellOutgoing:
+                case XivChatType.TellIncoming:
+                case XivChatType.Party:
+                case XivChatType.CrossParty:
+                case XivChatType.Alliance:
+                case XivChatType.PvPTeam:
+                case XivChatType.FreeCompany:
+                case XivChatType.NoviceNetwork:
+                case XivChatType.CustomEmote:
+                case XivChatType.StandardEmote:
+                case XivChatType.Echo:
+                case XivChatType.Ls1:
+                case XivChatType.Ls2:
+                case XivChatType.Ls3:
+                case XivChatType.Ls4:
+                case XivChatType.Ls5:
+                case XivChatType.Ls6:
+                case XivChatType.Ls7:
+                case XivChatType.Ls8:
+                case XivChatType.CrossLinkShell1:
+                case XivChatType.CrossLinkShell2:
+                case XivChatType.CrossLinkShell3:
+                case XivChatType.CrossLinkShell4:
+                case XivChatType.CrossLinkShell5:
+                case XivChatType.CrossLinkShell6:
+                case XivChatType.CrossLinkShell7:
+                case XivChatType.CrossLinkShell8:
+                    return true;
+                default:
+                    return false;
+            }
+        }
 
         public static int GetIndexOfZone(ushort id) => Array.IndexOf(Constants.EurekaZones, id) + 1;
 
@@ -140,14 +183,14 @@ namespace EurekaHelper
 
             foreach (var fate in fates)
             {
-                var fateSheetData = DalamudApi.DataManager.GetExcelSheet<Fate>()!.GetRow(fate.FateId);
-                if (fateSheetData.Location == 0)
+                var fateSheetData = DalamudApi.DataManager.GetExcelSheet<Fate>()!.GetRowOrDefault(fate.FateId);
+                if (fateSheetData == null || fateSheetData.Value.Location == 0)
                     continue;
 
-                if (!eventData.Exists(x => x.InstanceId == fateSheetData.Location))
+                if (!eventData.Exists(x => x.InstanceId == fateSheetData.Value.Location))
                     continue;
 
-                var match = eventData.Find(x => x.InstanceId == fateSheetData.Location);
+                var match = eventData.Find(x => x.InstanceId == fateSheetData.Value.Location);
 
                 var vector = MapUtil.WorldToMap(new Vector2(match.Transform.Translation.X, match.Transform.Translation.Z), territoryType.Value.Map.Value);
 
@@ -181,7 +224,7 @@ namespace EurekaHelper
         {
             var itemLink = SeString.CreateItemLink(itemId, isHq, displayNameOverride);
             return new SeStringBuilder()
-                .AddText("Linked Item: ")
+                .AddText(Loc.Text("Linked Item: "))
                 .Append(itemLink)
                 .Add(RawPayload.LinkTerminator)
                 .BuiltString;
@@ -189,13 +232,14 @@ namespace EurekaHelper
 
         public static SeStringBuilder ArisuStringbuilder(string nextNmString, string nextWeatherString, DateTime time1, DateTime time2)
         {
+            Loc.TryEurekaName(nextNmString, out var nmName);
             var sb = new SeStringBuilder();
             var nextTimeOfWeather = time1;
             if (time1 < DateTime.Now)
             {
                 var currTimeDiff = time1 + TimeSpan.FromMilliseconds(EorzeaTime.EIGHT_HOURS) - DateTime.Now;
                 sb.AddUiForeground(523)
-                    .AddText($"{nextNmString} weather is up now! It ends in ")
+                    .AddText(Loc.Format("{0} weather is up now! It ends in ", nmName))
                     .AddUiForegroundOff()
                     .AddUiForeground(508)
                     .AddText($"{(int)Math.Round(currTimeDiff.TotalMinutes)}m. ");
@@ -204,7 +248,7 @@ namespace EurekaHelper
 
             var nextTimeDiff = nextTimeOfWeather - DateTime.Now;
             sb.AddUiForeground(523)
-                .AddText($"Next {nextNmString} weather ({nextWeatherString}) in ")
+                .AddText(Loc.Format("Next {0} weather ({1}) in ", nmName, Loc.Text(nextWeatherString)))
                 .AddUiForegroundOff()
                 .AddUiForeground(508)
                 .AddText($"{(int)Math.Round(nextTimeDiff.TotalMinutes)}m ")
@@ -258,10 +302,11 @@ namespace EurekaHelper
             ImGui.GetWindowDrawList().AddLine(min, max, color, 1.0f);
         }
 
+        // 依字級換行、停用中也看得到（ImGui.SetTooltip 不換行，長說明會拉成一整條）。
         public static void SetTooltip(string message)
         {
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(message);
+            if (TcUi.Hovered())
+                TcUi.Tooltip(message);
         }
 
         public static void CenterText(string text)
@@ -315,7 +360,7 @@ namespace EurekaHelper
         {
             if (DalamudApi.ClientState.TerritoryType != territoryId)
             {
-                EurekaHelper.PrintMessage("You must be in the same zone to place a marker.");
+                EurekaHelper.PrintMessage(Loc.Text("You must be in the same zone to place a marker."));
                 return;
             }
 
@@ -366,9 +411,12 @@ namespace EurekaHelper
             int index = random.Next(EurekaHelper.Config.CustomMessages.Count);
             string randomMessage = EurekaHelper.Config.CustomMessages[index];
 
+            Loc.TryEurekaName(fate.BossName, out var bossName);
+            Loc.TryEurekaName(fate.BossShortName, out var bossShortName);
+
             return randomMessage
-                .Replace("%bossName%", fate.BossName)
-                .Replace("%bossShortName%", fate.BossShortName)
+                .Replace("%bossName%", bossName)
+                .Replace("%bossShortName%", bossShortName)
                 .Replace("%fateName%", fate.FateName)
                 .Replace("%flag%", "<flag>");
         }

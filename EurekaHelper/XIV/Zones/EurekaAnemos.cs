@@ -104,7 +104,7 @@ namespace EurekaHelper.XIV.Zones
 
         public List<(EurekaWeather Weather, TimeSpan Time)> GetAllNextWeatherTime() => EorzeaWeather.GetAllWeathers(Weathers);
 
-        public static (DateTime Start, DateTime End) GetWeatherUptime(EurekaWeather targetWeather, DateTime start)
+        public static (DateTime Start, DateTime End)? GetWeatherUptime(EurekaWeather targetWeather, DateTime start)
             => EorzeaWeather.GetWeatherUptime(targetWeather, Weathers, start);
 
         public void SetPopTimes(Dictionary<ushort, long> keyValuePairs)

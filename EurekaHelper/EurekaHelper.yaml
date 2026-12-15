@@ -1,17 +1,14 @@
 name: Eureka Helper
 author: Snowy, KangasZ
-punchline: Eureka Tracker in a plugin with many other features.
+punchline: 禁地優雷卡的 NM 追蹤器、天氣提醒與尋寶輔助。
 description: |-
-  A tool to assist you on your Eureka adventures, now updated for Dawntrail! Type /eurekahelper to get started.
-  
-  Features include:
-  - In-Game Tracker GUI
-  - Instance Tracker
-  - Elementals Tracker
-  - Relic Helper
-  - Alarms
-  - Money NM weather timings
-  - More to come
+  禁地優雷卡的追蹤與輔助工具，也支援新月島的魔法甕尋寶。輸入 /eurekahelper 開啟。
+
+  - 追蹤器：加入或建立社群追蹤器，依區域顯示各 NM 的出現狀態
+  - NM 天氣時段提醒、鬧鐘、變異怪物追蹤
+  - 聖靈位置紀錄、禁地兵裝進度、兵武塔專用面板
+  - 尋寶：依幸運胡蘿蔔或魔法聖靈藥的提示推算寶藏位置，標在畫面與地圖上（畫面標示需搭配 Splatoon）
+  - 自動上傳到社群追蹤器的動作全部預設關閉
 tags:
   - Eureka
   - Tracker
@@ -25,4 +22,5 @@ tags:
   - Alarms
 category_tags:
   - Utility
-repo_url: https://github.com/KangasZ/EurekaHelper
+repo_url: https://github.com/ffxiv-tc-port/EurekaHelper
+icon_url: https://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/icons/EurekaHelper.png
